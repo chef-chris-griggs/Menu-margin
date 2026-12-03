@@ -41,7 +41,7 @@ async function run(engine, width) {
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', e => { if (e.type() === 'error' && /Content Security Policy|violates.*directive/i.test(e.text())) errors.push(e.text()); });
-    await page.goto(origin + '/', {waitUntil:'networkidle'});
+    await page.goto(origin + '/?googsrc=ai-uk&email=private%40example.invalid#private-token', {waitUntil:'networkidle'});
     check(await page.getByRole('region', {name:'Analytics cookies'}).isVisible(), 'New visitor sees choices');
     check(external.length === 0, 'No Google requests before consent');
     check((await context.cookies()).every(c => !c.name.startsWith('_ga')), 'No GA cookies before consent');
@@ -62,6 +62,8 @@ async function run(engine, width) {
     const consent = await page.evaluate(() => window.dataLayer.map(a => Array.from(a)));
     check(consent[0][0] === 'consent' && consent[0][1] === 'default' && consent[0][2].analytics_storage === 'denied', 'Default consent precedes initialization');
     check(consent[1][2].analytics_storage === 'granted' && consent[1][2].ad_storage === 'denied', 'Analytics-only consent, ads denied');
+    const acceptedLocation = consent.find(a => a[0] === 'set' && a[1]?.page_location)[1].page_location;
+    check(acceptedLocation === origin + '/?googsrc=ai-uk', 'Consent retains the exact Google UK AI marker but not private query/hash data');
     await page.locator('#sellPrice').fill('11');
     await page.locator('#sellPrice').fill('12');
     const events = await page.evaluate(() => window.dataLayer.filter(a => a[0] === 'event').map(a => Array.from(a)));
@@ -95,6 +97,14 @@ async function run(engine, width) {
     check(await page.getByRole('region', {name:'Analytics cookies'}).isVisible() && external.length === 1, 'Expired acceptance requires a new choice');
     const size = await page.evaluate(() => ({scroll:document.documentElement.scrollWidth, width:innerWidth}));
     check(size.scroll <= size.width + 2, 'Consent UI fits mobile/desktop');
+    // On a second opted-in page load, ensure other values and duplicate input
+    // never become GA4 page location parameters.
+    await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'accepted',at:Date.now()})), key);
+    for (const search of ['googsrc=private-token', 'googsrc=AI-UK', 'googsrc=ai-uk&googsrc=private-token']) {
+      await page.goto(origin + '/?' + search + '&utm_source=instagram', {waitUntil:'networkidle'});
+      const location = await page.evaluate(() => window.dataLayer.find(a => a[0] === 'set' && a[1]?.page_location)[1].page_location);
+      check(location === origin + '/?utm_source=instagram', 'Unsupported or repeated Google source values are stripped and existing UTMs preserved');
+    }
     await context.close();
 
     // Storage failures must not crash the calculator or implicitly grant consent.
@@ -142,7 +152,7 @@ async function validateGoogleTag() {
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', e => { if (e.type() === 'error' && /Content Security Policy|violates.*directive/i.test(e.text())) consoleErrors.push(e.text()); });
-    await page.goto(origin+'/?email=private%40example.invalid&utm_source=instagram&utm_campaign=cost_one_recipe#private-token', {waitUntil:'networkidle'});
+    await page.goto(origin+'/?email=private%40example.invalid&utm_source=instagram&utm_campaign=cost_one_recipe&googsrc=ai-uk#private-token', {waitUntil:'networkidle'});
     await page.getByRole('button', {name:'Accept analytics',exact:true}).click();
     const started = Date.now();
     while (!hits.some(h => (h.url+h.body).includes('G-E2DHD366MW')) && Date.now()-started<20000) await new Promise(ok=>setTimeout(ok,100));
@@ -154,6 +164,7 @@ async function validateGoogleTag() {
     const payload = decodeURIComponent(hits.map(h => h.url+h.body).join('\n'));
     check(!payload.includes('private@example.invalid') && !payload.includes('private-token') && !payload.includes('9876.54'), 'Private URL parts and ingredient costs excluded from real requests');
     check(payload.includes('utm_source=instagram'), 'Campaign attribution survives URL sanitization');
+    check(payload.includes('googsrc=ai-uk'), 'Google UK AI attribution survives in the real GA4 payload');
     assert.deepEqual(unexpected, [], 'No advertising or unrelated destinations');
     assert.deepEqual(consoleErrors, [], 'No CSP errors from real Google tag');
     console.log('PASS real Google tag, correct GA4 destination; synthetic collection requests intercepted:',hits.length);
