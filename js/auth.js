@@ -471,7 +471,7 @@ function mmEnterApp(user,force=false){
 function mmSaveRecipeDraft(){
   if(!mmUser||typeof recipeData!=='function')return;
   clearTimeout(mmDraftTimer);
-  try{localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify({recipe:recipeData(),savedAt:new Date().toISOString()}));}
+  try{localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify({recipe:recipeData(),savedAt:new Date().toISOString()}));return true;}
   catch(error){mmAuthMessage('Could not save an edit recovery copy. Please use Save recipe before leaving this page.');}
 }
 function mmClearRecipeDraft(){if(mmUser)localStorage.setItem(mmDraftKey(mmUser.id),'');}
@@ -505,6 +505,7 @@ function mmClearPrivateUi(){
   document.getElementById('mmAccountLabel').textContent='Signed out';
   document.getElementById('mmCloudStatus').textContent='Sign in to open your private data.';
   document.body.classList.remove('mm-authenticated','mm-payment-required');
+  window.mmRefreshCalculatorDraft?.();
   document.getElementById('mmSubscriptionGate').hidden=true;
   if(typeof setActiveView==='function')setActiveView('costing');
   currentRecipeId=null;hasUnsavedChanges=false;mmCloudReady=false;mmCloudOffline=false;mmBillingEnabled=false;
@@ -533,7 +534,7 @@ async function mmSignOut(){
   const {error}=await mmSupabase.auth.signOut({scope:'local'});if(error)throw error;
   // The signed-out callback is suppressed while this operation owns cleanup.
   mmUser=null;mmEntryPromise=null;mmEntryUserId=null;mmClearPrivateUi();
-  window.mmDiscardCalculatorDraft?.();
+  window.mmDiscardCalculatorDraft?.(userId);
   if(forget)mmRemoveAccountDeviceCopy(userId);
   const checkbox=document.getElementById('mmForgetDevice');if(checkbox)checkbox.checked=false;
   mmAuthMessage(forget?'Signed out. This account’s device copy was removed.':'Signed out. This account’s data is hidden; a device copy is kept for offline recovery.');
@@ -624,9 +625,14 @@ async function mmCreateAccount(){
   else {
    // Supabase can deliberately return an obfuscated user for an existing
    // address. Only a newly created identity qualifies as a signup.
-   if(data?.user?.identities?.length > 0)
-    window.mmAnalyticsTrack?.('sign_up', {method:'email'});
-   if(!data.session)mmAuthMessage('Account created. Check your email for the confirmation link, then return here and sign in.');
+   const created = data?.user?.identities?.length > 0;
+   if(created)window.mmAnalyticsTrack?.('sign_up', {method:'email'});
+   if(!data.session){
+    const dishKept = created && window.mmKeepCalculatorDraftForConfirmation?.(data.user.id);
+    mmAuthMessage(dishKept
+      ? 'Check your email and open the confirmation link in this browser. Your calculator dish is ready to review after you start your trial.'
+      : 'Account created. Check your email for the confirmation link, then return here and sign in.');
+   }
   }
 }
 const signupButton=document.getElementById('mmSignUp');
