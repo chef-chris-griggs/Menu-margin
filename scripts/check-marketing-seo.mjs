@@ -70,3 +70,5 @@ assert(gp.includes('free food GP and recipe calculator'), 'Food GP page lacks a 
 const homepage = readFileSync(join(root, 'index.html'), 'utf8');
 assert(!/href="#"/.test(homepage), 'Homepage contains empty-fragment links; use / for home');
 console.log(`SEO checks passed for ${urls.length} sitemap pages, canonicals, titles, descriptions, H1s, and robots.txt`);
+
+await import('./check-app-seo.mjs');
