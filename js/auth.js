@@ -679,9 +679,10 @@ document.getElementById('mmRetryStartup').addEventListener('click',async()=>{con
 document.addEventListener('input',event=>{if(event.target?.closest('#view-costing'))mmSaveRecipeDraftSoon();});
 document.addEventListener('change',event=>{if(event.target?.closest('#view-costing'))mmSaveRecipeDraftSoon();});
 document.addEventListener('click',event=>{if(event.target?.closest('#view-costing .remove-row, #addIngredient, #newRecipe'))mmSaveRecipeDraftSoon();});
-function mmPersistBeforeLeave(){if(hasUnsavedChanges)mmSaveRecipeDraft();}
+// A popup, refresh or email handoff can hide this page before recipe.js loads.
+function mmPersistBeforeLeave(){if(mmAppBooted&&hasUnsavedChanges)mmSaveRecipeDraft();}
 window.addEventListener('beforeunload',event=>{
-  if(!hasUnsavedChanges)return;
+  if(!mmAppBooted||!hasUnsavedChanges)return;
   mmPersistBeforeLeave();event.preventDefault();event.returnValue='';
 });
 window.addEventListener('pagehide',()=>{
