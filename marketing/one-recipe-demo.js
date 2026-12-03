@@ -129,7 +129,7 @@ if (carryDish) {
     if (event.data === 'mep-calculator-draft-received' && draft) {
       clearAcknowledgmentTimer();
       draft = null;
-      status.textContent = 'Your dish is in the app tab. Return to that tab after confirming your email.';
+      status.textContent = 'Your dish is in the app tab. Create your account there, then confirm your email in this browser.';
     }
   });
 }
