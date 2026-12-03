@@ -13,31 +13,65 @@
         Number.isFinite(row.qty) && row.qty > 0 && Number.isFinite(row.pack) && row.pack > 0 &&
         Number.isFinite(row.price) && row.price >= 0);
   }
-  function read() {
+  const accountKey = id => key + '::user:' + id;
+  function read(storage, storageKey) {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(key));
-      if (saved && Date.now() - saved.at < 86400000 && valid(saved.dish)) return saved;
-      sessionStorage.removeItem(key);
+      const saved = JSON.parse(storage.getItem(storageKey));
+      const age = Date.now() - saved?.at;
+      if (Number.isFinite(age) && age >= 0 && age < 86400000 && valid(saved.dish)) return saved;
+      storage.removeItem(storageKey);
     } catch {}
     return null;
   }
-  window.mmDiscardCalculatorDraft = () => {
-    panel.hidden = true;
-    try { sessionStorage.removeItem(key); } catch {}
-  };
-  window.mmRefreshCalculatorDraft = () => {
-    const saved = read();
-    panel.hidden = !(saved && document.body.classList.contains('mm-authenticated') && mmUser?.id);
-    if (!panel.hidden) {
-      if (saved.account && saved.account !== mmUser.id) return window.mmDiscardCalculatorDraft();
-      saved.account = mmUser.id;
-      try { sessionStorage.setItem(key, JSON.stringify(saved)); } catch { panel.hidden = true; }
+  function currentDraft(id) {
+    const tab = read(sessionStorage, key);
+    if (tab && (!tab.account || tab.account === id)) {
+      if (!tab.account) {
+        tab.account = id;
+        try { sessionStorage.setItem(key, JSON.stringify(tab)); } catch { return null; }
+      }
+      return tab;
     }
+    const pending = read(localStorage, accountKey(id));
+    return pending?.account === id ? pending : null;
+  }
+  // The confirmation link can open another tab. Only a newly created
+  // identity returned by signup may claim this browser-only copy.
+  window.mmKeepCalculatorDraftForConfirmation = id => {
+    if (!id) return false;
+    const saved = read(sessionStorage, key);
+    if (!saved || (saved.account && saved.account !== id)) return false;
+    saved.account = id;
+    try { sessionStorage.setItem(key, JSON.stringify(saved)); } catch { return false; }
+    try {
+      localStorage.setItem(accountKey(id), JSON.stringify(saved));
+      sessionStorage.removeItem(key);
+      return true;
+    } catch { return false; }
   };
-  document.getElementById('discardCalculatorDraft').onclick = window.mmDiscardCalculatorDraft;
+  window.mmDiscardCalculatorDraft = id => {
+    panel.hidden = true;
+    try {
+      const tab = read(sessionStorage, key);
+      if (!tab?.account || tab.account === id) sessionStorage.removeItem(key);
+    } catch {}
+    try { if (id) localStorage.removeItem(accountKey(id)); } catch {}
+  };
+  function activeAccount() {
+    return document.body.classList.contains('mm-authenticated') && typeof mmUser !== 'undefined' ? mmUser?.id : null;
+  }
+  window.mmRefreshCalculatorDraft = () => {
+    const id = activeAccount();
+    panel.hidden = !(id && currentDraft(id));
+  };
+  window.addEventListener('storage', event => {
+    const id = activeAccount();
+    if (id && event.key === accountKey(id)) window.mmRefreshCalculatorDraft();
+  });
+  document.getElementById('discardCalculatorDraft').onclick = () => window.mmDiscardCalculatorDraft(activeAccount());
   document.getElementById('reviewCalculatorDraft').onclick = () => {
-    const saved = read();
-    if (!saved || !document.body.classList.contains('mm-authenticated') || saved.account !== mmUser?.id || !maybeSaveChanges()) return;
+    const id = activeAccount(), saved = id && currentDraft(id);
+    if (!saved || !maybeSaveChanges() || activeAccount() !== id) return;
     const dish = saved.dish;
     const ingredients = dish.ingredients.map(({name, qty, qtyUnit, pack, packUnit, price}) => ({
       name, qty, qtyUnit, pack, packUnit, price, priceEntered:true, priceLinkMode:'manual'
@@ -46,8 +80,7 @@
     hasUnsavedChanges = true;
     setActiveView('costing');
     updateRecipeHeader();
-    mmSaveRecipeDraft();
-    window.mmDiscardCalculatorDraft();
+    if (mmSaveRecipeDraft()) window.mmDiscardCalculatorDraft(id);
   };
   if (window.opener && new URLSearchParams(location.search).get('from') === 'calculator') {
     const opener = window.opener;

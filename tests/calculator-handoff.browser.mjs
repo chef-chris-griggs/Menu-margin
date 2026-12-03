@@ -1,45 +1,111 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {extname} from 'node:path';
 import {chromium,webkit} from 'playwright';
 
-// Use the two production origins with intercepted, local-only resources.
+// Two production origins, real frontend files, and a synthetic auth/database.
 const website='https://miseenprice.co.uk', app='https://app.miseenprice.co.uk';
-for (const engine of [chromium,webkit]) {
-  const browser=await engine.launch();
+const draftKey='mep-calculator-draft-v1', account='calculator-test-account', email='chef@example.invalid';
+const mime={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromium,webkit])) {
+  const browser=await engine.launch(engine===chromium && process.env.MEP_TEST_CHROMIUM ? {executablePath:process.env.MEP_TEST_CHROMIUM} : {});
   try {
-    const context=await browser.newContext({viewport:{width:390,height:844}});
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+    const errors=[];
+    context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
     await context.route('**/*',async route=>{
       const url=new URL(route.request().url());
-      if (url.origin===website) {
-        if (!['/one-recipe-demo','/one-recipe-demo.js'].includes(url.pathname)) return route.fulfill({status:204});
-        const js=url.pathname.endsWith('.js');
-        return route.fulfill({contentType:js?'application/javascript':'text/html',body:await readFile(js?'marketing/one-recipe-demo.js':'marketing/one-recipe-demo.html')});
-      }
-      if (url.origin!==app) return route.abort();
-      if (url.pathname==='/js/calculator-draft.js') return route.fulfill({contentType:'text/javascript',body:await readFile('js/calculator-draft.js')});
-      const source=await readFile('index.html','utf8');
-      const panel=source.match(/<section id="calculatorDraftPanel"[\s\S]*?<\/section>/)[0];
-      await route.fulfill({contentType:'text/html',body:panel+'<script src="/js/calculator-draft.js"></script>'});
+      if (url.origin!==website && url.origin!==app) return route.abort();
+      if (url.pathname==='/vendor/supabase/supabase.js') return route.fulfill({contentType:'application/javascript',body:'window.supabase={createClient:()=>window.__testClient};'});
+      const root=url.origin===website?'marketing/':'';
+      const file=url.pathname==='/'?'index.html':extname(url.pathname)?url.pathname.slice(1):url.pathname.slice(1)+'.html';
+      try {await route.fulfill({contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(root+file)});}
+      catch {await route.fulfill({status:404});}
     });
-    const site=await context.newPage();await site.goto(website+'/one-recipe-demo');
+    await context.addInitScript(({app,account,email})=>{
+      if (location.origin!==app) return;
+      const isConfirmation=new URL(location.href).searchParams.has('simulate-email-confirmation');
+      let started=false;
+      const user={id:account,email,identities:[{id:'identity-one'}]};
+      window.__writes=[];
+      window.__testClient={
+        auth:{
+          getSession:async()=>({data:{session:isConfirmation?{user}:null}}),
+          onAuthStateChange(){},
+          signUp:async({email:address})=>({data:{user:address===email?user:{id:'obfuscated',identities:[]},session:null},error:null}),
+        },
+        rpc:async name=>{
+          if(name==='menu_margin_start_cardless_trial'){started=true;return {data:new Date(Date.now()+86400000).toISOString(),error:null};}
+          return {data:({menu_margin_billing_enabled:true,menu_margin_has_paid_access:started})[name]??null,error:null};
+        },
+        from(table){
+          let write;
+          const query={select(){return query;},eq(){return query;},order(){return query;},range(){return query;},abortSignal(){return query;},
+            upsert(value){write=value;return query;},then(resolve){
+              if(write){window.__writes.push({table,...write});return Promise.resolve(resolve({data:[{id:write.id,updated_at:write.updated_at}],error:null}));}
+              return Promise.resolve(resolve({data:[],count:0,error:null}));
+            }};
+          return query;
+        }
+      };
+      window.__testAnalytics=[];
+      window.addEventListener('DOMContentLoaded',()=>{
+        window.mmAnalyticsTrack=name=>window.__testAnalytics.push(name);
+        window.mmTrackFirstUse=(name,id)=>window.__testAnalytics.push([name,id]);
+      });
+    },{app,account,email});
+    const site=await context.newPage();
+    await site.goto(website+'/free-recipe-costing-calculator');
     await site.locator('#recipeName').fill('Soup for Friday');
     await site.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
     await site.getByRole('button',{name:'Copy my recipe details'}).click();
     assert.match(await site.locator('#recipeCopyText').inputValue(),/Soup for Friday/);
-    const pending=context.waitForEvent('page');await site.locator('#carryDish').click();const opened=await pending;
+    const pending=context.waitForEvent('page');
+    await site.locator('#carryDish').click();
+    const signup=await pending;
     await site.getByText(/Your dish is in the app tab/).waitFor();
-    assert.ok(!opened.url().includes('Soup'));
-    await opened.reload();
-    await opened.evaluate(()=>{
-      window.mmUser={id:'test'};document.body.classList.add('mm-authenticated');
-      window.maybeSaveChanges=()=>true;window.loadRecipe=d=>window.openedDish=d;
-      window.setActiveView=()=>{};window.updateRecipeHeader=()=>{};window.mmSaveRecipeDraft=()=>{};
-      window.hasUnsavedChanges=false;window.mmRefreshCalculatorDraft();
-    });
-    await opened.getByRole('button',{name:'Review my dish'}).click();
-    const dish=await opened.evaluate(()=>window.openedDish);
-    assert.equal(dish.name,'Soup for Friday');assert.equal(dish.ingredients.length,3);
-    assert.equal(dish.ingredients[0].price,8);assert.equal(dish.ingredients[0].priceLinkMode,'manual');
-    assert.equal(await opened.locator('#calculatorDraftPanel').isHidden(),true);
+    assert.ok(!signup.url().includes('Soup'));
+    await signup.reload();
+    await signup.locator('#mmEmail').fill('existing@example.invalid');
+    await signup.locator('#mmPassword').fill('test-password');
+    await signup.locator('#mmSignUp').click();
+    await signup.getByText(/Account created\. Check your email/).waitFor();
+    assert.equal(await signup.evaluate(k=>localStorage.getItem(k+'::user:obfuscated'),draftKey),null);
+    await signup.locator('#mmEmail').fill(email);
+    await signup.locator('#mmSignUp').click();
+    await signup.getByText(/open the confirmation link in this browser/).waitFor();
+    assert.equal(await signup.evaluate(k=>sessionStorage.getItem(k),draftKey),null);
+    // The original app tab is gone, as it can be when returning from Mail.
+    await signup.close();
+    const other=await context.newPage();
+    await other.goto(app);
+    await other.evaluate(()=>mmEnterApp({id:'unrelated-account',email:'other@example.invalid'}));
+    await other.locator('#mmStartTrial').click();
+    await other.waitForFunction(()=>document.body.classList.contains('mm-authenticated'));
+    assert.equal(await other.locator('#calculatorDraftPanel').isHidden(),true);
+    assert.equal(await other.locator('#recipeName').inputValue(),'');
+    await other.close();
+    const confirmed=await context.newPage();
+    const confirmationUrl=app+'/?simulate-email-confirmation';
+    await confirmed.goto(confirmationUrl);
+    await confirmed.locator('#mmStartTrial').waitFor();
+    assert.equal(await confirmed.locator('#calculatorDraftPanel').isHidden(),true);
+    assert.equal(await confirmed.evaluate(()=>__writes.length),0);
+    await confirmed.locator('#mmStartTrial').click();
+    await confirmed.getByRole('button',{name:'Review my dish'}).click();
+    assert.equal(await confirmed.locator('#recipeName').inputValue(),'Soup for Friday');
+    assert.equal(await confirmed.locator('#ingredients tr').count(),3);
+    assert.equal(await confirmed.locator('#ingredients .price').first().inputValue(),'8');
+    assert.equal(await confirmed.evaluate(()=>recipeData().ingredients[0].priceLinkMode),'manual');
+    assert.equal(await confirmed.locator('#calculatorDraftPanel').isHidden(),true);
+    assert.equal(await confirmed.evaluate(k=>localStorage.getItem(k),draftKey+'::user:'+account),null);
+    await confirmed.locator('#saveRecipe').click();
+    await confirmed.waitForFunction(()=>__writes.some(row=>row.table==='recipes' && row.name==='Soup for Friday'));
+    const saved=await confirmed.evaluate(()=>__writes.find(row=>row.table==='recipes'));
+    assert.equal(saved.user_id,account);
+    assert.equal(saved.recipe_data.ingredients[0].price,8);
+    assert.deepEqual(await confirmed.evaluate(()=>__testAnalytics),['trial_started',['first_recipe_saved',account]]);
+    assert.deepEqual(errors,[]);
+    console.log(engine.name()+': calculator, email confirmation in a new tab, trial activation and first recipe save passed');
   } finally {await browser.close();}
 }
