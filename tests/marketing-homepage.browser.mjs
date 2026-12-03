@@ -53,6 +53,7 @@ async function run(browserType,viewport) {
     check(await page.title() === 'Mise en Price | Recipe Costing App for UK Chefs','wrong homepage title');
     check(await page.locator('img[src="/brand-header.webp"]').count()>=1,'missing branded logo');
     check(await page.locator('#hero-title').isVisible(),'missing homepage headline');
+    check(await page.locator('#features a[href="/recipe-costing-software"]').count()===1,'homepage features need a direct software page link');
     const assetResults=await page.locator('.mep-screen img').evaluateAll(imgs=>imgs.map(i=>({url:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0,width:i.naturalWidth,height:i.naturalHeight})));
     check(assetResults.length===3 && assetResults.every(x=>x.ok),'real screenshot assets missing: '+JSON.stringify(assetResults));
     check(await page.locator('.mep-screen').count()===3,'iPhone frames missing');
@@ -148,7 +149,22 @@ async function run(browserType,viewport) {
         const shot=await seo.locator('.premium-visual img').first().evaluate(i=>({ready:i.complete,width:i.naturalWidth,visible:!!i.getClientRects().length}));
         check(shot.ready&&shot.width>0&&shot.visible,slug+' product screenshot not loaded');
       }
+      if (slug === 'recipe-costing-software.html') {
+        const demo=seo.locator('.supplier-demo');
+        const figures=demo.locator('figure img');
+        check(await figures.count()===2,'supplier demo needs two real app screens');
+        for (const image of await figures.all()) {
+          await image.scrollIntoViewIfNeeded();
+          await image.evaluate(img=>img.decode());
+          check(await image.evaluate(img=>img.naturalWidth>0&&img.alt.length>0),'supplier demo screenshot or description missing');
+        }
+        check(await demo.locator('a[href="/free-recipe-costing-calculator#try-recipe"]').count()===1,'supplier demo needs a direct calculator link');
+      }
+      if (slug === 'invoice-scanning-for-chefs.html' || slug === 'restaurant-supplier-price-tracking.html') {
+        check(await seo.locator('main a[href="/recipe-costing-software#food-costing-software"]').count()===1,slug+' missing link to actual supplier-price example');
+      }
       if (slug === 'free-recipe-costing-calculator.html') {
+        check(await seo.locator('main a[href="/recipe-costing-software"]').count()>=1,slug+' missing link to full costing software');
         check(await seo.locator('a[href="#try-recipe"]').count()>=1,slug+' in-page calculator link missing');
         check(await seo.locator('#demoForm').isVisible(),slug+' real calculator not visible');
         await seo.waitForFunction(()=>document.querySelector('#gpPercent')?.textContent?.includes('%'));
