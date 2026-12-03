@@ -29,6 +29,10 @@
       // Keep campaign attribution, never arbitrary search, email or auth parameters.
       if (value && /^[a-z0-9_-]{1,80}$/i.test(value)) url.searchParams.set(name, value);
     }
+    // Google marks UK generative search visits with this one documented value.
+    // Never retain arbitrary googsrc values or ambiguous repeated parameters.
+    const searchSources = source.getAll('googsrc');
+    if (searchSources.length === 1 && searchSources[0] === 'ai-uk') url.searchParams.set('googsrc', 'ai-uk');
     return url.href;
   }
   function safeReferrer() {
