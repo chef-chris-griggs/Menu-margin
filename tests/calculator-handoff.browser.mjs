@@ -59,7 +59,20 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       });
     },{app,account,email});
     const site=await context.newPage();
-    await site.goto(website+'/free-recipe-costing-calculator');
+    for (const path of ['/', '/one-recipe-demo', '/free-recipe-costing-calculator']) {
+      await site.goto(website+path);
+      const cta=site.getByRole('link',{name:'Take this dish into my free trial'});
+      await cta.waitFor();
+      assert.match(await cta.getAttribute('href'),/intent=trial$/);
+      assert.match(await site.locator('#demo-trial-terms').textContent(),/14 days free.*No card or automatic charge.*£9.99/);
+      const resultBox=await site.locator('.demo-results').boundingBox();
+      const ctaBox=await cta.boundingBox();
+      const copyBox=await site.locator('#copyDemoRecipe').boundingBox();
+      assert.ok(resultBox&&ctaBox&&copyBox&&resultBox.y+resultBox.height<=ctaBox.y&&ctaBox.y+ctaBox.height<=copyBox.y,
+        'The trial action follows the results and is above the free copy option');
+      assert.ok(ctaBox.height>=44&&ctaBox.x>=0&&ctaBox.x+ctaBox.width<=390,
+        'The primary action fits a phone-sized screen and has a comfortable tap target');
+    }
     await site.locator('#recipeName').fill('Soup for Friday');
     await site.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
     await site.getByRole('button',{name:'Copy my recipe details'}).click();

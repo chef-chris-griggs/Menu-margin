@@ -3,3 +3,13 @@
 .demo-new-ingredient{background:#e6f7eb;border:2px solid #168549;border-radius:12px;padding:15px 12px;margin:12px 0;scroll-margin-block:96px}
 .demo-add-status{color:#176944;font-size:14px;font-weight:700;min-height:1.4em;margin:10px 0}
 #addIngredient{min-height:48px;font-weight:700;touch-action:manipulation}
+
+/* Give the result a clear next step without hiding the free copy option. */
+.demo-main form:has(+.demo-cta){margin-bottom:12px}
+.demo-cta #carryDish{justify-content:center;text-align:center;line-height:1.35;margin:0;background:#e2eacb;color:#153e35}
+.demo-cta #carryDish:hover{background:#fff;color:#153e35}
+.demo-cta #carryDish:focus-visible,.demo-cta .demo-secondary:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.demo-cta #demo-trial-terms,.demo-cta .demo-note{font-size:.9rem;margin:10px 0 0;line-height:1.45;opacity:1}
+.demo-cta #dishTransferStatus:empty,.demo-cta #copyDemoStatus:empty{margin:0}
+.demo-cta .demo-secondary{color:#fff;border-color:#b9c8c0}
+@media(max-width:620px){.demo-cta{padding:20px}.demo-cta #carryDish{display:block;width:100%;min-height:44px}}
