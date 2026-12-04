@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const byId=id=>document.getElementById(id);
- const panel=byId('firstUseGuide'),details=byId('firstUseDetails'),show=byId('firstUseShow');
+ const panel=byId('firstUseGuide'),details=byId('firstUseDetails'),show=byId('firstUseShow'),calculatorPanel=byId('calculatorDraftPanel');
  if(!panel||!details||!show||typeof readLibrary!=='function'||typeof readPriceBook!=='function'||typeof mmIngredientRowData!=='function'||typeof mmIngredientCost!=='function')return;
  const copy=[
   ['Add ingredient prices','Use supplier prices or enter your own pack prices as you cost the recipe.','Add supplier prices'],
@@ -19,7 +19,8 @@
  function signedAccount(){return typeof mmUser!=='undefined'&&mmUser?.id&&document.body.classList.contains('mm-authenticated')?mmUser.id:null;}
  function readyAccount(){return !(typeof mmHydrating!=='undefined'&&mmHydrating)?signedAccount():null;}
  function refresh(){
-  const id=signedAccount();show.hidden=!readyAccount();
+  const id=signedAccount(),hasCalculatorDraft=calculatorPanel?.hidden===false;
+  show.hidden=!readyAccount()||hasCalculatorDraft;
   if(!id){visible(false);account=null;savedIds.clear();hasBookPrices=false;cacheDirty=true;current=null;finishedId=null;visibleForVisit=false;pendingStart=true;return null;}
   if(!readyAccount()){visible(false);cacheDirty=true;return null;}
   const changed=id!==account;
@@ -32,8 +33,10 @@
   // An empty offline cache does not prove that this is a new customer account.
   const offline=typeof mmCloudOffline!=='undefined'&&mmCloudOffline;
   if(pendingStart&&(savedIds.size>0||!offline)){pendingStart=false;visibleForVisit=savedIds.size===0;details.open=visibleForVisit;text('firstUseTitle',visibleForVisit?'Your first costed recipe':'Recipe guide');}
+  // A transferred dish is already costed. Let the review card lead; the
+  // guide can resume at Save recipe once the draft is loaded into the editor.
   // Regular chefs who have not requested help do not need an extra editor scan.
-  if(!visibleForVisit){visible(false);current={id};return current;}
+  if(hasCalculatorDraft||!visibleForVisit){visible(false);current={id};return current;}
   // Do not call rows() or recipeData(): those also render supplier bindings.
   const lines=[...byId('ingredients').querySelectorAll('tr')].map(mmIngredientRowData).filter(mmIngredientTouched);
   const priced=hasBookPrices||lines.some(row=>validPack(row.name,row.pack,row.price,row.packUnit,row.priceEntered));
@@ -107,6 +110,7 @@
  // coalesced and only repeat when account/library/price-book output changes.
  for(const id of ['recipeCards','pricebookList'])if(byId(id))new MutationObserver(()=>schedule(true)).observe(byId(id),{childList:true,subtree:true,characterData:true});
  for(const id of ['ingredients','recipeStateCaption','mmCloudStatus'])if(byId(id))new MutationObserver(()=>schedule()).observe(byId(id),{childList:true,subtree:true,characterData:true});
+ if(calculatorPanel)new MutationObserver(()=>schedule()).observe(calculatorPanel,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(()=>schedule()).observe(document.body,{attributes:true,attributeFilter:['class','data-active-view']});
  for(const id of ['ingredients','recipeName','yield','sellingPrice'])byId(id)?.addEventListener('input',()=>schedule());
  byId('ingredients')?.addEventListener('change',()=>schedule());
