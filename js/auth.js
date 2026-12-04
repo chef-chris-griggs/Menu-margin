@@ -599,7 +599,6 @@ if (new URLSearchParams(window.location.search).get('intent') === 'trial') {
   const heading = document.getElementById('mmAuthTitle');
   const intro = document.querySelector('#mmAuthGate > p');
   if (signIn && signUp && heading) {
-    document.getElementById('mmSignupSourceField').open = true;
     heading.textContent = 'Start your 14-day free trial';
     if (intro) intro.textContent = 'Enter your email and choose a password, then create your account. No payment card required.';
     signUp.type = 'submit';
