@@ -146,7 +146,15 @@ async function run(browserType,viewport) {
       check(await seo.locator('img[src="/brand-header.webp"]').first().isVisible(),slug+' branded logo missing');
       check(await seo.locator('link[href="./seo-premium.css"]').count()===1,slug+' premium stylesheet missing');
       if (slug !== 'recipe-scanning-for-chefs.html') {
-        const shot=await seo.locator('.premium-visual img').first().evaluate(i=>({ready:i.complete,width:i.naturalWidth,visible:!!i.getClientRects().length}));
+        const image=seo.locator('.premium-visual img').first();
+        if (slug==='free-recipe-costing-calculator.html') {
+          const field=await seo.locator('#recipeName').boundingBox();
+          check(field?.y+field?.height<viewport.height*0.75, 'usable recipe inputs must be above the fold');
+          check(await seo.locator('#demoForm').evaluate(form=>Boolean(form.compareDocumentPosition(document.querySelector('.premium-visual'))&Node.DOCUMENT_POSITION_FOLLOWING)),'calculator must precede the promotional screenshot');
+          await image.scrollIntoViewIfNeeded();
+          await image.evaluate(img=>img.decode());
+        }
+        const shot=await image.evaluate(i=>({ready:i.complete,width:i.naturalWidth,visible:!!i.getClientRects().length}));
         check(shot.ready&&shot.width>0&&shot.visible,slug+' product screenshot not loaded');
       }
       if (slug === 'recipe-costing-software.html') {
@@ -192,23 +200,28 @@ async function run(browserType,viewport) {
           exampleTotal+=calculated;
         }
         check(Math.abs(exampleTotal-24)<0.000001, 'visible ingredient table must total £24');
-        while(await seo.locator('.demo-ingredient').count()) await seo.locator('.demo-remove').first().click();
-        for(const [name,used,pack,price] of exampleRows){
-          await seo.locator('#addIngredient').click();
-          const row=seo.locator('.demo-ingredient').last(), usedQty=measure(used), packQty=measure(pack);
-          await row.locator('input[type="text"]').fill(name);
-          await row.locator('input[type="number"]').nth(0).fill(usedQty.value);
-          await row.locator('select').nth(0).selectOption(usedQty.unit);
-          await row.locator('input[type="number"]').nth(1).fill(packQty.value);
-          await row.locator('select').nth(1).selectOption(packQty.unit);
-          await row.locator('input[type="number"]').nth(2).fill(price.replace('£',''));
-        }
-        await seo.locator('#portions').fill('20');
-        await seo.locator('#sellPrice').fill('4');
+        const loadSoup=seo.getByRole('button',{name:'Load 20-portion soup example'});
+        await seo.locator('#recipeName').fill('My own soup');
+        seo.once('dialog',dialog=>dialog.dismiss());
+        await loadSoup.click();
+        check(await seo.locator('#recipeName').inputValue()==='My own soup', 'cancelling must preserve user edits');
+        check(await seo.locator('.demo-ingredient').count()===3, 'cancelling must preserve ingredients');
+        await seo.route('https://www.googletagmanager.com/**',route=>route.fulfill({body:'',contentType:'text/javascript'}));
+        await seo.getByRole('button',{name:'Accept analytics',exact:true}).click();
+        const calculatorEvents=()=>seo.evaluate(()=>window.dataLayer.filter(event=>event[0]==='event' && event[1].startsWith('calculator_')).map(event=>event[1]));
+        seo.once('dialog',dialog=>dialog.accept());
+        await loadSoup.click();
+        check(await seo.locator('.demo-ingredient').count()===exampleRows.length, 'example must load all nine table ingredients');
+        check(await seo.locator('#recipeName').inputValue()==='Tomato soup, bread and butter', 'example name missing');
+        check(await seo.locator('#portions').inputValue()==='20'&&await seo.locator('#sellPrice').inputValue()==='4.00', 'example portions and sale price missing');
+        check((await calculatorEvents()).length===0, 'loading preset must not generate a calculator analytics event');
         check(await seo.locator('#batchCost').textContent()==='£24.00', 'worked example batch cost');
         check(await seo.locator('#portionCost').textContent()==='£1.20', 'worked example portion cost');
         check(await seo.locator('#gpValue').textContent()==='£2.80', 'worked example cash GP');
         check(await seo.locator('#gpPercent').textContent()==='70.0%', 'worked example GP');
+        await seo.locator('.demo-ingredient').first().locator('input[type="number"]').nth(2).fill('15');
+        check((await calculatorEvents()).includes('calculator_result_viewed'), 'an actual user price edit must still count');
+        await seo.locator('.demo-ingredient').first().locator('input[type="number"]').nth(2).fill('12.50');
         await seo.locator('#portions').fill('18');
         check(await seo.locator('#portionCost').textContent()==='£1.33', 'reduced yield must change portion cost');
         await seo.locator('#portions').fill('20');
