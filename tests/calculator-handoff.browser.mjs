@@ -28,11 +28,15 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       let started=false;
       const user={id:account,email,identities:[{id:'identity-one'}]};
       window.__writes=[];
+      window.__signupOptions=[];
       window.__testClient={
         auth:{
           getSession:async()=>({data:{session:isConfirmation?{user}:null}}),
           onAuthStateChange(){},
-          signUp:async({email:address})=>({data:{user:address===email?user:{id:'obfuscated',identities:[]},session:null},error:null}),
+          signUp:async({email:address,options})=>{
+            window.__signupOptions.push(options);
+            return {data:{user:address===email?user:{id:'obfuscated',identities:[]},session:null},error:null};
+          },
         },
         rpc:async name=>{
           if(name==='menu_margin_start_cardless_trial'){started=true;return {data:new Date(Date.now()+86400000).toISOString(),error:null};}
@@ -66,14 +70,23 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await site.getByText(/Your dish is in the app tab/).waitFor();
     assert.ok(!signup.url().includes('Soup'));
     await signup.reload();
+    const source=signup.locator('#mmSignupSourceField');
+    assert.equal(await source.evaluate(el=>el.open),false,'The optional question stays collapsed on the trial entry page');
+    const submitBox=await signup.locator('#mmSignUp').boundingBox();
+    const sourceBox=await source.boundingBox();
+    assert.ok(submitBox&&sourceBox&&submitBox.y<sourceBox.y,'The signup action is above the optional question on mobile');
     await signup.locator('#mmEmail').fill('existing@example.invalid');
     await signup.locator('#mmPassword').fill('test-password');
     await signup.locator('#mmSignUp').click();
     await signup.getByText(/Account created\. Check your email/).waitFor();
     assert.equal(await signup.evaluate(k=>localStorage.getItem(k+'::user:obfuscated'),draftKey),null);
+    assert.equal(await signup.evaluate(()=>Object.hasOwn(__signupOptions[0],'data')),false,'Signup can skip attribution');
+    await source.locator('summary').click();
+    await signup.locator('#mmSignupSource').selectOption({label:'Search engine'});
     await signup.locator('#mmEmail').fill(email);
     await signup.locator('#mmSignUp').click();
     await signup.getByText(/open the confirmation link in this browser/).waitFor();
+    assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
     assert.equal(await signup.evaluate(k=>sessionStorage.getItem(k),draftKey),null);
     // The original app tab is gone, as it can be when returning from Mail.
     await signup.close();
