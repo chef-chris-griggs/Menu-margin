@@ -133,3 +133,44 @@ if (carryDish) {
     }
   });
 }
+
+// The public worked example is the source of truth for the optional preset.
+// Set control values directly, not by dispatching input events: loading a
+// supplied example should not count as a visitor calculating their own dish.
+const loadSoupExample=document.getElementById('loadSoupExample');
+if(loadSoupExample){
+  const form=document.getElementById('demoForm');
+  const portions=document.getElementById('portions');
+  const sellPrice=document.getElementById('sellPrice');
+  const status=document.getElementById('soupExampleStatus');
+  let edited=false;
+  const markEdited=()=>{edited=true;};
+  form.addEventListener('input',markEdited);
+  form.addEventListener('change',markEdited);
+  form.addEventListener('click',event=>{
+    if(event.target.closest('#addIngredient,.demo-remove'))markEdited();
+  },true);
+  const measure=text=>text.match(/^(\d+(?:\.\d+)?)\s+(g|kg|ml|l|each)$/)?.slice(1);
+  const price=text=>text?.trim().match(/^£(\d+(?:\.\d{2})?)$/)?.[1];
+  const samplePortions=document.getElementById('soup-example-portions')?.textContent.trim();
+  const samplePrice=price(document.getElementById('soup-example-price')?.textContent);
+  const sampleRows=[...document.querySelectorAll('#soup-costing-ingredients tbody tr')].map(row=>{
+    const [name,used,pack,packPrice]=[...row.cells].map(cell=>cell.textContent.trim());
+    const use=measure(used||''), bought=measure(pack||''), cost=price(packPrice);
+    return name&&use&&bought&&cost&&Number(use[0])>0&&Number(bought[0])>0&&family(use[1])===family(bought[1])
+      ? [name,...use,...bought,cost] : null;
+  });
+  if(/^\d+$/.test(samplePortions||'')&&Number(samplePortions)>0&&Number(samplePrice)>0&&sampleRows.length&&sampleRows.every(Boolean)){
+    loadSoupExample.hidden=false;
+    loadSoupExample.addEventListener('click',()=>{
+      if(edited&&!window.confirm('Replace your calculator entries with the 20-portion soup example?'))return;
+      document.getElementById('recipeName').value='Tomato soup, bread and butter';
+      portions.value=samplePortions;
+      sellPrice.value=samplePrice;
+      rows.replaceChildren();
+      sampleRows.forEach(addRow);
+      edited=false;
+      status.textContent='Soup example loaded. Change the tomato pack price to see how your cost and food GP move.';
+    });
+  }
+}
