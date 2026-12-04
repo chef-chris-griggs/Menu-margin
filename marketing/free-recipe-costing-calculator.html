@@ -18,7 +18,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Free Recipe Costing Calculator for UK Chefs","url":"https://miseenprice.co.uk/free-recipe-costing-calculator","description":"Learn to calculate recipe cost, cost per portion and ingredient-based gross profit. Use the free Mise en Price calculator.","isPartOf":{"@type":"WebSite","name":"Mise en Price","url":"https://miseenprice.co.uk/"}}</script>
   <link rel="stylesheet" href="./seo-premium.css">
   <link rel="stylesheet" href="./costing-walkthrough.css">
-  <link rel="stylesheet" href="./one-recipe-demo.css">
+  <link rel="stylesheet" href="./one-recipe-demo.css?v=20261204-trial-cta">
   <script src="./one-recipe-demo.js?v=20261203-soup-example" defer></script>
   <link rel="stylesheet" href="./analytics.css">
   <script src="./analytics.js?v=GTM-WZXW5M6L" defer></script>
@@ -39,7 +39,17 @@
 <div id="soupExampleStatus" role="status" aria-live="polite"></div>
 <h2>Ingredients</h2><p>For each ingredient, enter the amount used, pack size and full pack price.</p><div id="ingredientRows"></div><button type="button" class="demo-secondary" id="addIngredient">+ Add ingredient</button><p id="demoAddStatus" class="demo-add-status" role="status" aria-live="polite"></p>
 <section class="demo-results" aria-live="polite"><h2>Your recipe costing</h2><div class="demo-metrics"><div><span>Batch ingredient cost</span><strong id="batchCost">—</strong></div><div><span>Cost per portion</span><strong id="portionCost">—</strong></div><div><span>Food cost percentage</span><strong id="foodCostPercent">—</strong></div><div><span>Food-cost GP per portion</span><strong id="gpValue">—</strong></div><div><span>Food-cost GP %</span><strong id="gpPercent">—</strong></div></div><p id="demoError" role="status"></p><p class="demo-note">Illustrative food-cost GP only. Use an ex-VAT selling price and ingredient prices on the same VAT basis. Excludes labour, overheads and waste.</p></section>
-</form><div class="demo-cta"><h2>Save this recipe and track supplier price changes</h2><p>Try the full Mise en Price app free for 14 days. No card required.</p><p class="demo-note">Open the app in a new tab to take this dish with you. Create your account there, then confirm your email in the same browser. Review and save the dish when your trial starts.</p><button type="button" class="demo-secondary" id="copyDemoRecipe">Copy my recipe details</button><p id="copyDemoStatus" role="status" aria-live="polite"></p><p id="dishTransferStatus" role="status"></p><a id="carryDish" class="button" href="https://app.miseenprice.co.uk/?intent=trial">Save this dish to my free trial</a></div></section>
+</form>
+<section class="demo-cta" aria-labelledby="demo-trial-title">
+  <h2 id="demo-trial-title">Keep this dish in Mise en Price</h2>
+  <p>Carry over your ingredients and pack prices. Save the dish and see what happens to its margin when supplier prices change.</p>
+  <a id="carryDish" class="button" href="https://app.miseenprice.co.uk/?intent=trial" aria-describedby="demo-trial-terms">Take this dish into my free trial <span aria-hidden="true">↗</span></a>
+  <p id="demo-trial-terms">14 days free. No card or automatic charge. £9.99/month only if you subscribe.</p>
+  <p class="demo-note">Opens a new tab. Confirm your email in the same browser to pick up your dish.</p>
+  <p id="dishTransferStatus" role="status"></p>
+  <button type="button" class="demo-secondary" id="copyDemoRecipe">Copy my recipe details</button>
+  <p id="copyDemoStatus" role="status" aria-live="polite"></p>
+</section></section>
     <section class="section">
 <aside class="premium-visual" aria-label="Mise en Price product screenshot"><div class="premium-visual-head"><span class="premium-visual-dot" aria-hidden="true"></span>Mise en Price <small>REAL COSTING SCREEN</small></div><img src="./screenshots/recipe-costing.webp" alt="Genuine Mise en Price app screenshot showing recipe costing controls" width="420" height="550" loading="lazy"><p class="premium-visual-caption">Cost a recipe in minutes · Actual application screen</p></aside>
     </section>

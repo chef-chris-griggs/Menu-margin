@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Free Recipe Costing Calculator | Mise en Price</title><meta name="description" content="Cost one recipe for free. Calculate ingredient costs, cost per portion and food-cost gross profit without signing up.">
-<link rel="canonical" href="https://miseenprice.co.uk/free-recipe-costing-calculator"><link rel="stylesheet" href="./site.css"><link rel="stylesheet" href="./one-recipe-demo.css"><script src="./one-recipe-demo.js?v=20261203-trial" defer></script>  <link rel="stylesheet" href="./analytics.css">
+<link rel="canonical" href="https://miseenprice.co.uk/free-recipe-costing-calculator"><link rel="stylesheet" href="./site.css"><link rel="stylesheet" href="./one-recipe-demo.css?v=20261204-trial-cta"><script src="./one-recipe-demo.js?v=20261203-trial" defer></script>  <link rel="stylesheet" href="./analytics.css">
   <script src="./analytics.js?v=GTM-WZXW5M6L" defer></script>
 
 <link rel="icon" href="/favicon.png" type="image/png">
@@ -15,4 +15,14 @@
 <form id="demoForm"><div class="demo-grid"><label>Recipe name<input id="recipeName" maxlength="100" value="Roast tomato soup" required></label><label>Number of portions<input id="portions" type="number" min="1" step="1" value="10" required></label><label>Selling price per portion, excluding VAT (£)<input id="sellPrice" type="number" min="0" step="0.01" value="5.00" required></label></div>
 <h2>Ingredients</h2><p>Enter the amount used, the pack size you buy and the price for that whole pack. Use the same unit for quantity and pack size.</p><div id="ingredientRows"></div><button type="button" class="demo-secondary" id="addIngredient">+ Add ingredient</button>
 <section class="demo-results" aria-live="polite"><h2>Your recipe costing</h2><div class="demo-metrics"><div><span>Batch ingredient cost</span><strong id="batchCost">—</strong></div><div><span>Cost per portion</span><strong id="portionCost">—</strong></div><div><span>Food-cost GP per portion</span><strong id="gpValue">—</strong></div><div><span>Food-cost GP %</span><strong id="gpPercent">—</strong></div></div><p id="demoError" role="status"></p><p class="demo-note">Illustrative food-cost GP only. Use an ex-VAT selling price and ingredient prices on the same VAT basis. Excludes labour, overheads and waste.</p></section>
-</form><section class="demo-cta"><h2>Save this recipe and track supplier price changes</h2><p>Start a 14-day free trial to use your own supplier price book, save recipes and review scanned invoices. No card required. £9.99/month if you choose to subscribe afterwards.</p><button type="button" class="demo-secondary" id="copyDemoRecipe">Copy my recipe details</button><p id="copyDemoStatus" role="status" aria-live="polite"></p><p id="dishTransferStatus" role="status"></p><a id="carryDish" class="button" href="https://app.miseenprice.co.uk/?intent=trial">Save this dish to my free trial</a><p class="demo-note">Open the app in a new tab to take this dish with you. Create your account there, then confirm your email in the same browser. Review and save the dish when your trial starts.</p></section></main><footer class="wrap footer"><p>© 2026 Mise en Price · <a href="./">Home</a></p></footer></body></html>
+</form>
+<section class="demo-cta" aria-labelledby="demo-trial-title">
+  <h2 id="demo-trial-title">Keep this dish in Mise en Price</h2>
+  <p>Carry over your ingredients and pack prices. Save the dish and see what happens to its margin when supplier prices change.</p>
+  <a id="carryDish" class="button" href="https://app.miseenprice.co.uk/?intent=trial" aria-describedby="demo-trial-terms">Take this dish into my free trial <span aria-hidden="true">↗</span></a>
+  <p id="demo-trial-terms">14 days free. No card or automatic charge. £9.99/month only if you subscribe.</p>
+  <p class="demo-note">Opens a new tab. Confirm your email in the same browser to pick up your dish.</p>
+  <p id="dishTransferStatus" role="status"></p>
+  <button type="button" class="demo-secondary" id="copyDemoRecipe">Copy my recipe details</button>
+  <p id="copyDemoStatus" role="status" aria-live="polite"></p>
+</section></main><footer class="wrap footer"><p>© 2026 Mise en Price · <a href="./">Home</a></p></footer></body></html>
