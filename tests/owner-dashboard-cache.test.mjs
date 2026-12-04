@@ -7,9 +7,10 @@ test('owner dashboard and trial messaging share a fresh PWA revision', () => {
  const sw = source('sw.js');
  const auth = source('js/auth.js');
  assert.match(html, /id="mmOwnerDashboardLink" hidden/);
- assert.ok(html.includes('js/auth.js?v=2.1.9-calculator-confirmation'));
- assert.ok(sw.includes('js/auth.js?v=2.1.9-calculator-confirmation'));
- assert.match(sw, /v2\.0\.(?:5-trial-clarity|6-recipe-scanner|7-pricebook-suggestions|9-scanner-recovery|10-real-recipe-ocr|11-invoice-recovery|12-release-candidate|13-manual-recipe-prices|14-ios-interface|15-official-logo|16-first-use-guide|17-supplier-price-alerts|18-needs-attention|19-recipe-snapshot-isolation|20-calculator-draft|22-signup-source|23-root-layout|24-first-recipe|25-trial-submit|26-calculator-confirmation)/);
+ const authRevision = 'js/auth.js?v=2.1.10-optional-signup-source';
+ assert.ok(html.includes(authRevision));
+ assert.ok(sw.includes(authRevision));
+ assert.match(sw, /const CACHE_NAME = CACHE_PREFIX \+ 'v2\.0\.27-optional-signup-source';/);
  assert.ok(auth.includes('mmRefreshOwnerDashboardLink'));
  assert.ok(auth.includes("rpc('menu_margin_owner_signup_metrics')"));
 });
