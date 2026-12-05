@@ -18,3 +18,12 @@ test('rejects missing/invalid numbers, multiple recipes, unsafe text and unsuppo
  for(const row of ['X,Y,1,5,,2,3,g','X,Y,1,0,2,2,3,g','X,Y,1,5,-1,2,3,g','X,Y,1,5,2,1.5,3,g','X,Y,1,5,2,2,3,oz','X,=FORMULA,1,5,2,2,3,g','X,Y,1,5,2,2,3,g\nOther,Z,1,5,2,,,g','X,Y,1,5,2,2,3,g\nX,Z,1,5,2,3,,g','"X,Y,1,5,2,2,3,g','X,Y,1,5,2,2,3,g,extra'])assert.throws(()=>parseRecipeCsv(header+'\n'+row),Error,row);
  assert.throws(()=>parseRecipeCsv(header.replace('Portions','Ingredient')+'\nX,Y,1,5,2,2,3,g'),/headings/);
 });
+
+test('rejects inputs that cannot be represented faithfully in costing and the GBP preview',()=>{
+ for (const row of [
+  'X,Y,1,0.0000001,2,2,3,g',
+  'X,Y,0.0000001,5,2,2,3,g',
+  'X,Y,1,5,2.001,2,3,g',
+  'X,Y,1,5,2,2,0.000001,g'
+ ]) assert.throws(()=>parseRecipeCsv(header+'\n'+row),/decimal places/);
+});

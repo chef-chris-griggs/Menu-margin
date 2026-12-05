@@ -31,9 +31,9 @@ export function parseRecipeCsv(text){
  const allowed=[...required,'unit','ingredient cost gbp','cost per portion gbp','ingredient gp percent'];
  if(required.some(k=>!keys.includes(k))||keys.some((k,i)=>!allowed.includes(k)||keys.indexOf(k)!==i))throw Error('Use the Mise en Price template with its original column headings. Save it as a comma-separated CSV.');
  const ingredients=[];const recipe={name:'',yield:null,sellingPrice:null,ingredients};
- const num=(value,label,row,min)=>{
+ const num=(value,label,row,min,decimals=6)=>{
   const n=Number(value);
-  if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/u.test(value)||!Number.isFinite(n)||n>1e9||n<min||(min>0&&n===0))throw Error('Row '+row+': enter a valid '+label+' using numbers and a decimal point.');
+  if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/u.test(value)||(value.split('.')[1]?.length??0)>decimals||!Number.isFinite(n)||n>1e9||n<min)throw Error('Row '+row+': enter a valid '+label+' using a decimal point and up to '+decimals+' decimal places.');
   return n;
  };
  const label=(value,field,row)=>{
@@ -46,11 +46,11 @@ export function parseRecipeCsv(text){
   const dish=get('recipe'),name=get('ingredient'),qty=get('quantity used'),pack=get('pack quantity'),price=get('pack price gbp'),unit=get('unit').toLowerCase(),portions=get('portions'),sale=get('sell price ex vat gbp');
   if(dish){if(recipe.name&&recipe.name!==dish)throw Error('Import one recipe per file. Row '+line+' has a different recipe name.');recipe.name=label(dish,'recipe name',line);}
   if(portions){const n=num(portions,'portion count',line,1);if(!Number.isInteger(n)||n>100000||recipe.yield!==null&&recipe.yield!==n)throw Error('Use one whole-number portion count between 1 and 100,000. Check row '+line+'.');recipe.yield=n;}
-  if(sale){const n=num(sale,'selling price',line,0);if(recipe.sellingPrice!==null&&recipe.sellingPrice!==n)throw Error('Use one selling price for the recipe. Check row '+line+'.');recipe.sellingPrice=n;}
+  if(sale){const n=num(sale,'selling price',line,0,2);if(recipe.sellingPrice!==null&&recipe.sellingPrice!==n)throw Error('Use one selling price for the recipe. Check row '+line+'.');recipe.sellingPrice=n;}
   if(!(name||qty||pack||price||unit))continue;
   if(!name)throw Error('Row '+line+': enter the ingredient name.');
   if(unit&&!recipeCsvUnits.includes(unit))throw Error('Row '+line+': use g, kg, ml, l or each for the unit.');
-  ingredients.push({name:label(name,'ingredient name',line),qty:num(qty,'quantity used',line,Number.MIN_VALUE),pack:num(pack,'pack quantity',line,Number.MIN_VALUE),price:num(price,'whole-pack price',line,0),unit});
+  ingredients.push({name:label(name,'ingredient name',line),qty:num(qty,'quantity used',line,Number.MIN_VALUE),pack:num(pack,'pack quantity',line,Number.MIN_VALUE),price:num(price,'whole-pack price',line,0,2),unit});
  }
  if(!recipe.name||!recipe.yield||!ingredients.length||ingredients.length>40)throw Error('Enter a recipe name, a portion count and 1 to 40 ingredients.');
  return {...recipe,sellingPrice:recipe.sellingPrice??0};

@@ -3,8 +3,8 @@ const byId=id=>document.getElementById(id);
 const panel=byId('recipeCsvPanel'),file=byId('recipeCsvFile'),review=byId('recipeCsvReview'),rows=byId('recipeCsvRows'),summary=byId('recipeCsvSummary'),notice=byId('recipeCsvStatus'),load=byId('recipeCsvLoad');
 const signedAccount=()=>document.body.classList.contains('mm-authenticated')&&!mmHydrating?mmUser?.id:null;
 let account=null,recipe=null,epoch=0,selectors=[];
-const clear=()=>{
- epoch++;account=null;recipe=null;selectors=[];rows.replaceChildren();summary.textContent='';review.hidden=true;load.disabled=true;file.value='';notice.textContent='';
+const clear=(keepFile=false)=>{
+ epoch++;account=null;recipe=null;selectors=[];rows.replaceChildren();summary.textContent='';review.hidden=true;load.disabled=true;if(!keepFile)file.value='';notice.textContent='';
 };
 const formatGBP=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
 function draft(){
@@ -31,7 +31,7 @@ function render(){
 }
 file.addEventListener('change',async()=>{
  const picked=file.files?.[0],id=signedAccount();
- clear();
+ clear(Boolean(picked&&id));
  if(!picked||!id)return;
  account=id;const request=epoch;
  if(!/\.csv$/i.test(picked.name)||picked.size>recipeCsvMaxBytes){notice.textContent='Choose a .csv file under 128 KB, saved from the template.';return;}
