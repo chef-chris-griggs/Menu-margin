@@ -6,7 +6,7 @@ import { chromium, webkit } from 'playwright';
 
 const script = await readFile(resolve('js/app-analytics.js'));
 const stylesheet = await readFile(resolve('styles/app-analytics.css'));
-const html = '<!doctype html><html><head><title>Test app consent</title><link rel="stylesheet" href="/app-analytics.css"></head><body><main>Test</main><button id="tab-menu" style="position:fixed;right:8px;bottom:8px">Menu</button><script src="/app-analytics.js"></script></body></html>';
+const html = '<!doctype html><html><head><title>Test app consent</title><link rel="stylesheet" href="/app-analytics.css"></head><body><section id="mmAuthGate">App sign-in</section><main>Test</main><button id="tab-menu" style="position:fixed;right:8px;bottom:8px">Menu</button><script src="/app-analytics.js"></script></body></html>';
 const server = createServer((req, res) => {
   if (req.url === '/app-analytics.css') {
     res.writeHead(200, {'content-type':'text/css'}).end(stylesheet);
@@ -31,6 +31,8 @@ for (const engine of [chromium, webkit]) {
     const page = await context.newPage();
     await page.goto(origin + '/?token=secret#secret', {referer:'https://miseenprice.co.uk/sensitive?email=private%40example.com#token'});
     assert.equal(await page.getByRole('region', {name:'Optional app analytics'}).isVisible(), true);
+    assert.equal(await page.locator('#mmAuthGate').evaluate(gate => gate.nextElementSibling?.id),
+      'mep-app-analytics-banner', 'The optional banner follows the signed-out account screen');
     await page.locator('#tab-menu').click(); // Analytics controls must never intercept app navigation.
     assert.deepEqual(thirdParty, [], 'No third-party requests before consent');
     assert.equal(await page.evaluate(() => typeof window.gtag), 'undefined');

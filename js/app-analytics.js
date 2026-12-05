@@ -129,7 +129,11 @@
       banner.hidden = false;
       controls.setAttribute('aria-expanded', 'true');
     });
-    document.body.prepend(banner, controls);
+    // Optional analytics must not push the signed-out entry below the first screen.
+    // The form remains usable without choosing; consent is still disabled by default.
+    const authGate = document.getElementById('mmAuthGate');
+    if (authGate) authGate.after(banner, controls);
+    else document.body.prepend(banner, controls);
     const saved = choice();
     banner.hidden = saved !== null;
     enabled = saved === 'accepted';
