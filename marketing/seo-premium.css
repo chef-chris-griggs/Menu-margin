@@ -76,3 +76,9 @@ body .hero.wrap .hero-visual{min-width:0}
 .premium-calculator-link{display:inline-block;margin:14px 0 0 16px;font-weight:800;color:#176c45}
 
 .premium-visual video { display: block; width: 100%; height: auto; }
+
+/* Keep the loaded-fries table readable without widening the whole phone page. */
+.food-truck-table-scroll{max-width:100%;overflow-x:auto}
+.food-truck-table-scroll:focus-visible{outline:2px solid var(--mep-green);outline-offset:2px}
+.food-truck-scroll-hint{display:none}
+@media(max-width:370px){.food-truck-scroll-hint{display:block}}
