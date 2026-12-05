@@ -591,23 +591,33 @@ document.getElementById('mmAuthForm').addEventListener('submit',async event=>{
   if(mmRecoveryMode==='error'){mmRecoveryMode='none';mmRecoveryClearUrl();}const email=document.getElementById('mmEmail').value.trim(),password=document.getElementById('mmPassword').value;
   mmAuthMessage('Signing in…');const {error}=await mmSupabase.auth.signInWithPassword({email,password});if(error)mmAuthMessage(error.message);
 });
-// Marketing trial links ask new visitors to create an account first.
-// The first submit button is also the browser's default Enter-key action.
-if (new URLSearchParams(window.location.search).get('intent') === 'trial') {
-  const signIn = document.getElementById('mmSignIn');
-  const signUp = document.getElementById('mmSignUp');
-  const heading = document.getElementById('mmAuthTitle');
-  const intro = document.querySelector('#mmAuthGate > p');
-  if (signIn && signUp && heading) {
-    heading.textContent = 'Start your 14-day free trial';
-    if (intro) intro.textContent = 'Enter your email and choose a password, then create your account. No payment card required.';
-    signUp.type = 'submit';
-    document.getElementById('mmPassword').autocomplete = 'new-password';
-    signUp.textContent = 'Create account';
-    signUp.classList.remove('secondary');
-    signIn.classList.add('secondary');
-    signUp.parentElement?.insertBefore(signUp, signIn);
-  }
+// Both the app entry and marketing links use the same signup form.
+const signupButton=document.getElementById('mmSignUp');
+const trialEntry=document.getElementById('mmTrialEntry');
+const chooseTrial=document.getElementById('mmChooseTrial');
+const signInButton=document.getElementById('mmSignIn');
+function mmShowTrialSignup(focusEmail=false){
+ const heading=document.getElementById('mmAuthTitle');
+ const intro=document.querySelector('#mmAuthGate > p');
+ if(trialEntry)trialEntry.hidden=true;
+ heading.textContent='Start your 14-day free trial';
+ if(intro)intro.textContent='Enter your email and choose a password. No card required and no automatic charge.';
+ signupButton.hidden=false;
+ signupButton.type='submit';
+ document.getElementById('mmPassword').autocomplete='new-password';
+ signupButton.classList.remove('secondary');
+ signInButton.classList.add('secondary');
+ // Keep Enter on the visible sign-up action; explicit Sign in still signs in.
+ signupButton.parentElement.insertBefore(signupButton,signInButton);
+ if(focusEmail)document.getElementById('mmEmail').focus();
+}
+if(new URLSearchParams(window.location.search).get('intent')==='trial'){
+ mmShowTrialSignup();
+}else if(trialEntry&&chooseTrial){
+ trialEntry.hidden=false;
+ signupButton.hidden=true;
+ signInButton.classList.add('secondary');
+ chooseTrial.addEventListener('click',()=>mmShowTrialSignup(true));
 }
 async function mmCreateAccount(){
   const email=document.getElementById('mmEmail').value.trim(),password=document.getElementById('mmPassword').value;
@@ -634,8 +644,7 @@ async function mmCreateAccount(){
    }
   }
 }
-const signupButton=document.getElementById('mmSignUp');
-if(signupButton.type==='button')signupButton.addEventListener('click',mmCreateAccount);
+if(!chooseTrial&&signupButton.type==='button')signupButton.addEventListener('click',mmCreateAccount);
 const MM_RESET_COOLDOWN_KEY='menumargin-reset-email-cooldown-v1';
 let mmResetEmailSending=false,mmResetEmailUntil=0,mmResetEmailTimer=null;
 try{const value=Number(sessionStorage.getItem(MM_RESET_COOLDOWN_KEY));if(Number.isFinite(value)&&value>Date.now()&&value<Date.now()+61000)mmResetEmailUntil=value;}catch{}
