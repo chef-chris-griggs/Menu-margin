@@ -84,20 +84,36 @@
   };
   if (window.opener && new URLSearchParams(location.search).get('from') === 'calculator') {
     const opener = window.opener;
+    let attempts = 0;
+    let requestTimer;
+    function requestDraft() {
+      if (opener.closed || ++attempts > 20) {
+        clearInterval(requestTimer);
+        const notice = document.getElementById('calculatorDraftNotice');
+        notice.hidden = false;
+        notice.textContent = 'The calculator did not respond. Return to your calculator tab and try again. Your dish has not been saved.';
+        return;
+      }
+      opener.postMessage('mep-request-calculator-draft', website);
+    }
     function receive(event) {
       if (event.source !== opener || event.origin !== website || event.data?.type !== 'mep-calculator-draft' || !valid(event.data.draft)) return;
       try {
         sessionStorage.setItem(key, JSON.stringify({at:Date.now(),dish:event.data.draft}));
       } catch {
+        clearInterval(requestTimer);
+        window.removeEventListener('message', receive);
         opener.postMessage('mep-calculator-draft-unavailable', website);
         document.getElementById('calculatorDraftNotice').hidden = false;
         return;
       }
+      clearInterval(requestTimer);
       opener.postMessage('mep-calculator-draft-received', website);
       window.removeEventListener('message', receive);
       window.mmRefreshCalculatorDraft();
     }
     window.addEventListener('message', receive);
-    opener.postMessage('mep-request-calculator-draft', website);
+    requestTimer = setInterval(requestDraft, 500);
+    requestDraft();
   }
 })();
