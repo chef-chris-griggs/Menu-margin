@@ -20,15 +20,47 @@ try{
  await page.evaluate(()=>loadRecipe({name:'Chicken with spring greens',yield:10,sellingPrice:12.5,targetGp:70,ingredients:[{name:'Chicken breast',qty:1000,qtyUnit:'g',pack:1000,packUnit:'g',price:10,priceEntered:true,priceBookId:'qa-chicken'},{name:'Spring greens',qty:500,qtyUnit:'g',pack:1000,packUnit:'g',price:4,priceEntered:true,priceBookId:'qa-greens'},{name:'Olive oil',qty:200,qtyUnit:'ml',pack:5000,packUnit:'ml',price:25,priceEntered:true,priceBookId:'qa-oil'}]}));
  await page.addScriptTag({url:origin+'/js/recipe-scan-ui.mjs',type:'module'});await page.addScriptTag({url:origin+'/js/app-ui.js'});await page.waitForFunction(()=>document.body.classList.contains('ios-interface-ready'));
  assert.equal(await page.locator('#batchCost').textContent(),'£13.00');assert.equal(await page.locator('#gpPct').textContent(),'89.6%');
+ const resume=page.locator('#resumeRecipeDraft'),quickSave=page.locator('#mobileSaveRecipe'),costBar=page.locator('.mobile-summary');
+ assert.equal(await resume.isVisible(),false);
+ assert.equal(await quickSave.isVisible(),false);
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:700});
+  for(const text of ['Scan a recipe','Cost a dish']){
+   const box=await page.locator('.ios-cost-actions').getByRole('button',{name:new RegExp(text)}).boundingBox();
+   assert.ok(box&&box.y+box.height<400,text+' lives near the top at '+width);
+  }
+ }
+ await page.setViewportSize({width:390,height:844});
  const first=page.locator('#ingredients tr').first();assert.equal(await first.locator('.ingredient-price-disclosure').getAttribute('aria-expanded'),'false');assert.equal(await first.locator('.price').isVisible(),false);assert.equal(await first.locator('.qty').isVisible(),true);assert.match(await first.locator('.ingredient-pack-summary').textContent(),/£10.00/);
  await first.locator('.ingredient-price-disclosure').click();assert.equal(await first.locator('.price').isVisible(),true);assert.equal(await first.locator('.price').evaluate(n=>n.readOnly),true);
  await first.locator('.price-link-toggle').click();await first.locator('.price').fill('12');assert.equal(await page.locator('#batchCost').textContent(),'£15.00');assert.equal(await page.locator('#gpPct').textContent(),'88.0%');assert.equal(await page.evaluate(()=>readLibrary().length),0);
  checks.push('Compact ingredient cards disclose editable pack prices without changing financial calculations or auto-saving');
- await page.locator('#saveRecipe').click();const saved=await page.evaluate(()=>recipeData());await page.evaluate(id=>openRecipeById(id),saved.id);assert.equal(await page.locator('#batchCost').textContent(),'£15.00');assert.equal(await first.locator('.price').inputValue(),'12');
+ assert.equal(await costBar.isVisible(),false,'Focused field leaves the keyboard area clear');
+ await page.evaluate(()=>document.activeElement.blur());await costBar.waitFor({state:'visible'});
+ await resume.waitFor({state:'visible'});
+ await page.locator('#tab-recipes').click();assert.equal(await resume.isVisible(),false);
+ await page.locator('#tab-costing').click();await resume.click();
+ assert.equal(await page.locator('#recipeEditorStart').evaluate(n=>n===document.activeElement),true);
+ assert.equal(await first.locator('.price').inputValue(),'12','Resume preserves in-progress pack edits');
+ assert.equal(await page.evaluate(()=>readLibrary().length),0,'Resume does not save');
+ assert.equal(await page.locator('#mobilePortion').textContent(),'£1.50');
+ assert.equal(await page.locator('#mobileGp').textContent(),'88.0%');
+ await page.setViewportSize({width:320,height:700});
+ await page.waitForFunction(()=>{
+  const save=document.getElementById('mobileSaveRecipe').getBoundingClientRect();
+  const view=document.getElementById('viewSummary').getBoundingClientRect();
+  return innerWidth===320&&save.width>=44&&view.width>=44&&save.right<=320&&save.left>=view.right+4;
+ },undefined,{timeout:5000});
+ await quickSave.click();await resume.waitFor({state:'hidden'});
+ assert.equal(await quickSave.isVisible(),false);
+ assert.equal(await page.evaluate(()=>readLibrary().length),1,'Quick Save uses the existing explicit save exactly once');
+ await page.setViewportSize({width:390,height:844});
+ checks.push('Mobile actions sit near the top, Resume preserves the draft, and the costing bar stays clear while typing');
+ const saved=await page.evaluate(()=>recipeData());await page.evaluate(id=>openRecipeById(id),saved.id);assert.equal(await page.locator('#batchCost').textContent(),'£15.00');assert.equal(await first.locator('.price').inputValue(),'12');
  await first.locator('.qty').press('Enter');assert.equal(await first.locator('.pack').evaluate(n=>n===document.activeElement),true);await first.locator('.ingredient-price-disclosure').click();await page.emulateMedia({media:'print'});assert.equal(await first.locator('.ingredient-card-action').isVisible(),false);await page.emulateMedia({media:'screen'});
  await page.locator('#addIngredient').click();const added=page.locator('#ingredients tr').last();assert.equal(await added.locator('.price').isVisible(),true,'New ingredients must expose pricing');await added.locator('.remove-row').click();assert.equal(await page.locator('#batchCost').textContent(),'£15.00');
  await page.locator('#recipeTools>summary').click();assert.equal(await page.locator('#printBtn').isVisible(),true);assert.equal(await page.locator('#exportCsv').isVisible(),true);await page.locator('#recipeTools>summary').click();checks.push('Explicit save/reopen preserves prices; new price entry and export actions remain discoverable');
- for(const width of [320,390,430,768,1440]){await page.setViewportSize({width,height:900});for(const view of ['costing','recipes','pricebook','invoices','menu']){await page.locator('#tab-'+view).click();await page.evaluate(()=>document.activeElement?.blur());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),view+' overflows at '+width);assert.equal(await page.locator('.app-header .official-logo').isVisible(),true);const logo=await page.locator('.app-header .official-logo').boundingBox();assert.ok(logo.width>=200&&logo.height<190,'Logo remains recognisable without crowding the header');}}
+ for(const width of [320,390,430,768,1440]){await page.setViewportSize({width,height:900});for(const view of ['costing','recipes','pricebook','invoices','menu']){await page.locator('#tab-'+view).click();await page.waitForFunction(expected=>document.body.dataset.activeView===expected,view,{timeout:3000});await page.evaluate(()=>document.activeElement?.blur());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),view+' overflows at '+width);assert.equal(await page.locator('.app-header .official-logo').isVisible(),true);const logo=await page.locator('.app-header .official-logo').boundingBox();assert.ok(width<=700?logo.width>=88&&logo.height<85:logo.width>=200&&logo.height<190,'Logo remains recognisable at '+width+' '+view+' '+JSON.stringify(logo));}}
  checks.push('All five app views fit 320, 390, 430, 768 and 1440 pixel viewports');
  await page.evaluate(()=>{window.installClicks=0;document.getElementById('mmInstallApp').addEventListener('click',()=>window.installClicks++);document.getElementById('mmInstallApp').hidden=false;});await page.locator('#tab-menu').click();await page.locator('#mmMenuInstall').click();assert.equal(await page.evaluate(()=>window.installClicks),1);await page.evaluate(()=>document.getElementById('mmInstallApp').hidden=true);await page.locator('#mmMenuInstall').waitFor({state:'hidden'});checks.push('More preserves the existing browser installation action and availability');
  await page.setViewportSize({width:390,height:844});await page.locator('#tab-costing').click();await page.evaluate(()=>document.activeElement?.blur());

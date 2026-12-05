@@ -16,13 +16,13 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin=`http://127.0.0.1:${server.address().port}`;let browser;
 try{
- browser=await pw[browserName].launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ browser=await pw[browserName].launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
  await context.route('**/*',route=>{
   const url=new URL(route.request().url());
   if(url.pathname==='/vendor/supabase/supabase.js')return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>window.__testClient};'});
   if(url.origin===origin||url.protocol==='blob:')return route.continue();
   // Analytics is intentionally external; prevent network access during offline browser tests.
-  if(url.origin==='https://static.cloudflareinsights.com'&&url.pathname==='/beacon.min.js')return route.abort();
+  if(url.origin==='https://static.cloudflareinsights.com'&&url.pathname==='/beacon.min.js')return route.fulfill({contentType:'text/javascript',body:'// No live analytics in this isolated account test.'});
   external.push(route.request().url());return route.abort();
  });
  await context.addInitScript(()=>{
@@ -144,6 +144,23 @@ try{
  assert.equal(await page.evaluate(()=>mmUser),null);assert.equal(await page.locator('#mmAuthGate').isVisible(),true);
  assert.equal(await page.evaluate(()=>localStorage.getItem(mmAccountCacheKey(MM_LIBRARY_KEY,'account-a'))),null);assert.match(await page.evaluate(()=>localStorage.getItem(mmAccountCacheKey(MM_LIBRARY_KEY,'account-b'))),/Other account/);
  assert.equal(await page.locator('#ingredients tr').count(),0);checks.push('successful shared-device sign-out clears private UI and only that account’s local copy');
+ // A phone draft uses the app's existing account-scoped recovery, not new storage.
+ await page.evaluate(()=>mmEnterApp({id:'account-mobile-draft',email:'draft@example.invalid'}));
+ assert.equal(await page.locator('#resumeRecipeDraft').isVisible(),false);
+ await page.locator('#recipeName').fill('Kitchen draft');
+ await page.evaluate(()=>mmSaveRecipeDraft());
+ await page.reload();await page.waitForFunction(()=>mmAppBooted);
+ assert.equal(await page.locator('#resumeRecipeDraft').isVisible(),false);
+ await page.evaluate(()=>mmEnterApp({id:'account-mobile-draft',email:'draft@example.invalid'}));
+ await page.locator('#resumeRecipeDraft').click();
+ assert.equal(await page.locator('#recipeName').inputValue(),'Kitchen draft');
+ assert.equal(await page.evaluate(()=>readLibrary().length),0);
+ await page.evaluate(()=>mmSignOut());
+ assert.equal(await page.locator('#resumeRecipeDraft').isVisible(),false);
+ await page.evaluate(()=>mmEnterApp({id:'account-mobile-other',email:'other@example.invalid'}));
+ assert.equal(await page.locator('#resumeRecipeDraft').isVisible(),false);
+ assert.notEqual(await page.locator('#recipeName').inputValue(),'Kitchen draft');
+ checks.push('Resume uses the recovered draft for this account only and does not save it');
  await page.goto(origin+'/help.html');assert.equal(await page.locator('[data-support-email]').first().textContent(),'admin.menumargin@gmail.com');assert.match(await page.locator('[data-subject]').getAttribute('href'),/^mailto:admin\.menumargin@gmail\.com/);
  for(const file of ['privacy.html','terms.html']){await page.goto(origin+'/'+file);assert.equal(await page.locator('h1').count(),1);}
  checks.push('help, privacy and terms pages load and use the dedicated support inbox');

@@ -51,6 +51,34 @@
   if(action==='new-recipe'){byId('newRecipe').click();byId('recipeName').focus();}
   if(action==='account')byId('tab-menu').click();
  }));
+ // The editor already owns the account-bound draft. These shortcuts never
+ // read or write a second copy, and use the existing explicit save action.
+ const resume=byId('resumeRecipeDraft'),quickSave=byId('mobileSaveRecipe'),costEditor=byId('recipeEditorStart');
+ const draftReview=byId('calculatorDraftPanel');
+ if(resume&&quickSave&&costEditor){
+  const hasDraft=()=>typeof hasUnsavedChanges!=='undefined'&&hasUnsavedChanges;
+  function refreshCostShortcuts(){
+   const active=document.body.classList.contains('mm-authenticated');
+   const ready=active&&(typeof mmHydrating==='undefined'||!mmHydrating);
+   const show=ready&&hasDraft()&&(!draftReview||draftReview.hidden);
+   if(!show&&document.activeElement===quickSave)byId('viewSummary').focus({preventScroll:true});
+   resume.hidden=quickSave.hidden=!show;
+  }
+  resume.addEventListener('click',()=>{
+   if(resume.hidden||!document.body.classList.contains('mm-authenticated')||!hasDraft())return;
+   costEditor.focus({preventScroll:true});
+   costEditor.scrollIntoView({block:'start',behavior:'instant'});
+  });
+  quickSave.addEventListener('click',()=>{
+   if(!quickSave.hidden&&document.body.classList.contains('mm-authenticated')&&hasDraft())byId('saveRecipe').click();
+  });
+  const state=new MutationObserver(refreshCostShortcuts);
+  state.observe(byId('recipeStateCaption'),{childList:true,characterData:true,subtree:true});
+  state.observe(document.body,{attributes:true,attributeFilter:['class','data-active-view']});
+  if(draftReview)state.observe(draftReview,{attributes:true,attributeFilter:['hidden']});
+  byId('useTarget')?.addEventListener('click',refreshCostShortcuts);
+  refreshCostShortcuts();
+ }
  const file=byId('recipeScanFile'),fileName=byId('recipeScanFileName');
  const review=byId('recipeScanReview');
  if(review)new MutationObserver(()=>{if(review.hidden&&!file.value&&document.body.classList.contains('has-recipe-ingredients'))byId('recipeScanPanel').open=false;}).observe(review,{attributes:true,attributeFilter:['hidden']});

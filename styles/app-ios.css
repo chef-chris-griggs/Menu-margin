@@ -73,3 +73,31 @@
  #mmAuthGate,#mmSubscriptionGate{padding:20px;margin-top:16px}
  .auth-brand.official-brand{margin-bottom:18px}
 }
+
+
+/* Keep the Cost tab focused on kitchen actions, not the web header. */
+#resumeRecipeDraft { grid-column: 1 / -1; min-height: 54px; }
+@media screen and (max-width:700px){
+ .app-header{padding-block:8px 2px;gap:2px 12px;min-height:0}
+ .app-header .app-brand{width:112px;border-radius:10px}
+ .app-header .ios-account-button{align-self:center;margin-top:0}
+ body[data-active-view="costing"] #appMain{padding-top:4px}
+ #view-costing .recipe-page-heading{margin:4px 0 10px}
+ #view-costing .recipe-page-heading .ios-eyebrow{display:none}
+ #view-costing #recipeHeading{font-size:1.5rem;overflow-wrap:anywhere}
+ #view-costing>.ios-cost-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px;gap:8px}
+ .has-recipe-ingredients #view-costing>.ios-cost-actions{display:grid}
+ #view-costing .ios-cost-actions .ios-quick-action{min-height:68px;padding:9px 10px;gap:7px}
+ #view-costing #resumeRecipeDraft{min-height:54px;background:#153e35;color:white}
+ #view-costing #resumeRecipeDraft small{color:#dbe8de}
+ .mobile-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto;gap:8px;padding-inline:10px}
+ .mobile-summary .mini-right{margin-left:0}
+ .mobile-summary .mini-value{font-size:clamp(.82rem,3.6vw,1.07rem);overflow-wrap:anywhere}
+ .mobile-summary .mini-actions{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;align-items:center;gap:6px}
+ .mobile-summary .mini-actions button{min-height:44px;padding-inline:7px}
+ #mobileSaveRecipe{background:white;color:#153e35}
+}
+@media screen and (max-width:380px){
+ .mobile-summary{left:10px;right:10px;gap:6px;padding-inline:8px}
+ .mobile-summary .mini-actions button{padding-inline:6px}
+}
