@@ -28,7 +28,7 @@
 <!-- End Cloudflare Web Analytics -->
 <link rel="stylesheet" href="./styles/recipe-scan.css?v=0.4.0-manual-prices">
 <link rel="stylesheet" href="./styles/app-ios.css?v=1.1.1-cost-screen">
-<link rel="stylesheet" href="./styles/first-use.css?v=1.0.0">
+<link rel="stylesheet" href="./styles/first-use.css?v=1.1.0-sample-dish">
 <link rel="stylesheet" href="./styles/price-impact.css?v=1.0.0">
 <link rel="stylesheet" href="./styles/recipe-attention.css?v=1.0.0">
 <link rel="icon" href="./icons/favicon.png" type="image/png">
@@ -146,12 +146,13 @@
   <aside id="firstUseGuide" class="first-use-guide" aria-labelledby="firstUseTitle" hidden>
     <details id="firstUseDetails" open>
       <summary><span id="firstUseTitle">Your first costed recipe</span><span id="firstUseProgress" role="status" aria-live="polite">0 of 4 done</span><svg aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
-      <div class="first-use-body">
+      <div class="first-use-body" id="firstUseSteps">
         <h2 id="firstUseNext">Add ingredient prices</h2>
         <p id="firstUseHint">Use supplier prices or enter your own pack prices as you cost the recipe.</p>
         <div class="first-use-actions">
           <button type="button" id="firstUseNextAction" data-guide-action="next">Add supplier prices</button>
           <button type="button" id="firstUseManual" class="secondary" data-guide-action="manual">Use own pack prices</button>
+          <button type="button" id="firstUseSample" class="secondary" aria-controls="sampleDish" hidden>Try a sample dish</button>
         </div>
         <div class="first-use-footer">
           <details class="first-use-all"><summary>See all four steps</summary><ol>
@@ -163,6 +164,24 @@
           <button type="button" class="text-button" data-guide-action="hide" aria-label="Hide the recipe guide for this visit">Not now</button>
         </div>
       </div>
+      <section id="sampleDish" class="first-use-body sample-dish" aria-labelledby="sampleDishTitle" hidden>
+        <h2 id="sampleDishTitle" tabindex="-1">Sample dish: chicken wrap</h2>
+        <p>One wrap sells for £6.00 excluding VAT. It uses 150 g of chicken from a 5 kg pack, plus 90p for the wrap, salad, sauce and oil. These are example prices; nothing here is saved.</p>
+        <div class="field sample-dish-price">
+          <label for="sampleChickenPrice">Price of the 5 kg chicken pack (£)</label>
+          <input id="sampleChickenPrice" type="number" inputmode="decimal" value="20.00" min="0" max="10000" step="0.01" aria-describedby="sampleDishPrompt">
+        </div>
+        <p id="sampleDishPrompt">Try changing £20 to £25 to see what happens.</p>
+        <div id="sampleDishResult" class="sample-dish-result" role="status" aria-atomic="true">
+          <div><span>Cost per portion</span><strong id="samplePortion">—</strong></div>
+          <div><span>Food GP</span><strong id="sampleGp">—</strong></div>
+        </div>
+        <p id="sampleDishError" hidden>Enter a pack price from £0 to £10,000, to the nearest penny.</p>
+        <div class="first-use-actions">
+          <button type="button" id="sampleOwnDish">Cost my own dish</button>
+          <button type="button" id="sampleBack" class="secondary">Back to guide</button>
+        </div>
+      </section>
     </details>
   </aside>
   <section id="view-menu" class="app-view" role="tabpanel" aria-labelledby="tab-menu" hidden>
@@ -438,7 +457,7 @@
 <script src="./js/startup.js?v=2.1.3-email"></script>
 <script src="./js/menu.js?v=2.2.0"></script>
 <script src="./js/app-ui.js?v=1.0.2-cost-screen"></script>
-<script src="./js/first-use.js?v=1.1.1-calculator-first"></script>
+<script src="./js/first-use.js?v=1.2.0-sample-dish"></script>
 <script src="./js/price-impact.js?v=1.0.0"></script>
 <script src="./js/price-impact-ui.js?v=1.0.0"></script>
 <script src="./js/recipe-attention.js?v=1.0.0"></script>
