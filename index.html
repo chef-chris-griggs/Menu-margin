@@ -15,7 +15,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 
 
-<link rel="stylesheet" href="./styles.css?v=1.0.9-root-layout">
+<link rel="stylesheet" href="./styles.css?v=1.0.10-trial-entry">
 <link rel="stylesheet" href="./styles/invoice-scanner.css?v=2">
 <link rel="stylesheet" href="./styles/recipe-price-links.css?v=2.1.1">
 <link rel="stylesheet" href="./styles/account.css?v=2.1.1">
@@ -61,9 +61,14 @@
 <p id="calculatorDraftNotice" role="status" hidden>This browser could not keep the calculator draft. Your dish is still in the calculator tab.</p>
 <section id="mmAuthGate" aria-labelledby="mmAuthTitle">
   <div class="brand auth-brand official-brand"><img class="official-logo" src="./icons/miseenprice-logo.jpg" width="1254" height="1254" alt="Mise en Price — recipe costing, menu pricing and gross profit" fetchpriority="high" decoding="async"></div>
-  <h1 id="mmAuthTitle"><span>Prep it.</span> <span>Price it.</span> <span>Plate it.</span></h1>
-  <p>Sign in to open your private recipe library and supplier price book.</p>
+  <h1 id="mmAuthTitle">Cost recipes. Price your menu.</h1>
+  <p>Work out cost per portion and gross profit from your supplier pack prices.</p>
   <form id="mmAuthForm">
+    <div id="mmTrialEntry" class="mm-trial-entry" hidden>
+      <button type="button" id="mmChooseTrial" aria-describedby="mmTrialOffer">Start free trial</button>
+      <p id="mmTrialOffer">14 days free. No card. No automatic charge.</p>
+      <a href="https://miseenprice.co.uk/free-recipe-costing-calculator#try-recipe">Cost a dish without signing up</a>
+    </div>
     <div class="mm-field"><label for="mmEmail">Email address</label><input id="mmEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
     <div class="mm-field"><label for="mmPassword">Password</label><input id="mmPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></div>
     <div class="mm-actions"><button type="submit" id="mmSignIn">Sign in</button><button type="button" class="secondary" id="mmSignUp">Create account</button><button type="button" class="text-button" id="mmReset">Forgot password?</button></div>
@@ -421,9 +426,9 @@
 <script src="./js/cloud-data.js?v=2.1.1"></script>
 <script src="./js/pricing.js?v=2.1.0"></script>
 <script src="./js/auth-recovery.js?v=2.1.2"></script>
-<script src="./js/app-analytics.js?v=2"></script>
+<script src="./js/app-analytics.js?v=3-entry-placement"></script>
 <script src="./js/calculator-draft.js?v=2-confirmation"></script>
-<script src="./js/auth.js?v=2.1.10-optional-signup-source"></script>
+<script src="./js/auth.js?v=2.1.11-trial-entry"></script>
 <script src="./js/recipe.js?v=2.2.3-first-save"></script>
 <script src="./js/pricebook.js?v=2.2.0-menu-share"></script>
 <script src="./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf"></script>
