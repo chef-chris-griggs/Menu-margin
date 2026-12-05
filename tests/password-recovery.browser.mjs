@@ -56,6 +56,7 @@ try{
   assert.equal(requests.find(row=>row.path==='/auth/v1/recover'&&row.method==='POST')?.redirectTo,start+'?auth=recovery',JSON.stringify(requests));
   checks.push('reset email request uses a canonical same-app recovery URL, including subfolder hosting');
   await page.goto(callback);await page.locator('#mmPasswordRecoveryForm').waitFor({state:'visible'});
+  assert.equal(await page.locator('#mmTrialEntry').isVisible(),false,'No trial offer interrupts password recovery');
   await page.evaluate(()=>mmSupabase.auth.getSession().then(()=>true));
   assert.equal(await page.locator('#mmAuthForm').isVisible(),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('mm-authenticated')),false);
   assert.equal(requests.filter(row=>row.path.startsWith('/rest/')).length,0);
