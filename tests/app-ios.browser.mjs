@@ -46,8 +46,11 @@ try{
  assert.equal(await page.locator('#mobilePortion').textContent(),'£1.50');
  assert.equal(await page.locator('#mobileGp').textContent(),'88.0%');
  await page.setViewportSize({width:320,height:700});
- const saveBox=await quickSave.boundingBox(),costBox=await page.locator('#viewSummary').boundingBox();
- assert.ok(saveBox&&costBox&&saveBox.x+saveBox.width<=321&&saveBox.x>=costBox.x+costBox.width-1, JSON.stringify({saveBox,costBox}));
+ await page.waitForFunction(()=>{
+  const save=document.getElementById('mobileSaveRecipe').getBoundingClientRect();
+  const view=document.getElementById('viewSummary').getBoundingClientRect();
+  return innerWidth===320&&save.width>=44&&view.width>=44&&save.right<=320&&save.left>=view.right+4;
+ },undefined,{timeout:5000});
  await quickSave.click();await resume.waitFor({state:'hidden'});
  assert.equal(await quickSave.isVisible(),false);
  assert.equal(await page.evaluate(()=>readLibrary().length),1,'Quick Save uses the existing explicit save exactly once');
