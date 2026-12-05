@@ -27,7 +27,7 @@
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"74380b01dfe04aeca8a2b90baf6ad809"}'></script>
 <!-- End Cloudflare Web Analytics -->
 <link rel="stylesheet" href="./styles/recipe-scan.css?v=0.4.0-manual-prices">
-<link rel="stylesheet" href="./styles/app-ios.css?v=1.1.0-official-logo">
+<link rel="stylesheet" href="./styles/app-ios.css?v=1.1.1-cost-screen">
 <link rel="stylesheet" href="./styles/first-use.css?v=1.0.0">
 <link rel="stylesheet" href="./styles/price-impact.css?v=1.0.0">
 <link rel="stylesheet" href="./styles/recipe-attention.css?v=1.0.0">
@@ -221,9 +221,10 @@
     <div class="page-heading recipe-page-heading">
       <div><p class="ios-eyebrow">Your kitchen, costed</p><h1 id="recipeHeading">New recipe</h1><p id="recipeStateCaption" class="page-subtitle">Not saved yet</p></div>
     </div>
-    <div class="ios-quick-actions" aria-label="Start a recipe">
+    <div class="ios-quick-actions ios-cost-actions" aria-label="Recipe shortcuts">
+      <button type="button" id="resumeRecipeDraft" class="ios-quick-action" hidden><svg aria-hidden="true"><use href="#icon-recipe"/></svg><span><strong>Resume draft</strong><small>Continue the dish you were costing</small></span></button>
       <button type="button" class="ios-quick-action" data-ios-action="scan-recipe"><svg><use href="#icon-camera"/></svg><span><strong>Scan a recipe</strong><small>From a photo or PDF</small></span></button>
-      <button type="button" class="ios-quick-action secondary" data-ios-action="new-recipe"><svg><use href="#icon-add"/></svg><span><strong>Start from scratch</strong><small>Build your own dish</small></span></button>
+      <button type="button" class="ios-quick-action secondary" data-ios-action="new-recipe"><svg><use href="#icon-add"/></svg><span><strong>Cost a dish</strong><small>Enter it by hand</small></span></button>
     </div>
     <div class="recipe-toolbar">
       <button type="button" class="secondary" id="newRecipe"><span class="button-icon">↺</span> New</button>
@@ -261,7 +262,7 @@
     </details>
     <div id="toast" class="toast app-toast" role="status" aria-live="polite" hidden></div>
     <div class="costing-layout" id="costingLayout">
-      <section class="panel recipe-details-panel" aria-labelledby="recipeDetailsTitle">
+      <section id="recipeEditorStart" class="panel recipe-details-panel" aria-labelledby="recipeDetailsTitle" tabindex="-1">
         <div class="section-heading"><div><h2 id="recipeDetailsTitle">Your dish</h2><p class="section-help">The dish, and how many portions it makes.</p></div><span class="step-pill">Step 1</span></div>
         <div class="recipe-top">
           <div class="field"><label for="recipeName">Dish name</label><input id="recipeName" placeholder="e.g. Roast chicken, herb potatoes & greens" autocomplete="off"></div>
@@ -416,7 +417,7 @@
   </section>
 </main>
 
-<div class="mobile-summary" aria-label="Quick recipe summary"><div><div class="mini-label">Cost / portion</div><div class="mini-value" id="mobilePortion">£0.00</div></div><div class="mini-right"><div class="mini-label">GP</div><div class="mini-value" id="mobileGp">—</div></div><button type="button" id="viewSummary">View cost</button></div>
+<div class="mobile-summary" aria-label="Quick recipe summary"><div><div class="mini-label">Cost / portion</div><div class="mini-value" id="mobilePortion">£0.00</div></div><div class="mini-right"><div class="mini-label">GP</div><div class="mini-value" id="mobileGp">—</div></div><div class="mini-actions"><button type="button" id="viewSummary">View cost</button><button type="button" id="mobileSaveRecipe" aria-label="Save recipe" hidden>Save</button></div></div>
 <script src="./js/runtime-errors.js"></script>
 <script src="./js/cloud-data.js?v=2.1.1"></script>
 <script src="./js/pricing.js?v=2.1.0"></script>
@@ -431,7 +432,7 @@
 <script type="module" src="./js/recipe-scan-ui.mjs?v=0.5.1-native-pdf"></script>
 <script src="./js/startup.js?v=2.1.3-email"></script>
 <script src="./js/menu.js?v=2.2.0"></script>
-<script src="./js/app-ui.js?v=1.0.1"></script>
+<script src="./js/app-ui.js?v=1.0.2-cost-screen"></script>
 <script src="./js/first-use.js?v=1.1.1-calculator-first"></script>
 <script src="./js/price-impact.js?v=1.0.0"></script>
 <script src="./js/price-impact-ui.js?v=1.0.0"></script>
