@@ -17,7 +17,7 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin=`http://127.0.0.1:${server.address().port}`;let browser;
 try{
- browser=await pw[browserName].launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ browser=await pw[browserName].launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
  await context.route('**/*',route=>{
   const url=new URL(route.request().url());
   if(url.pathname==='/vendor/supabase/supabase.js')return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>window.__testClient};'});
@@ -50,36 +50,38 @@ try{
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.accept());
  const progress=async value=>page.waitForFunction(n=>document.getElementById('firstUseProgress').textContent===n+' of 4 done',value);
  const openGuide=async()=>{if(!await page.locator('#firstUseDetails').evaluate(node=>node.open))await page.locator('#firstUseDetails>summary').click();};
- await page.goto(origin);await page.waitForFunction(()=>mmAppBooted);
- assert.equal(await page.locator('#mmTrialOffer').textContent(),'14 days free. No card. No automatic charge.');
- assert.equal(await page.locator('#mmTrialEntry a').getAttribute('href'),'https://miseenprice.co.uk/free-recipe-costing-calculator#try-recipe');
- assert.equal(await page.locator('#mmSignUp').isVisible(),false);
- assert.equal(await page.locator('#mmSignIn').isVisible(),true);
+ const direct=await context.newPage();direct.on('pageerror',error=>errors.push(error.message));
+ await direct.goto(origin);await direct.waitForFunction(()=>mmAppBooted);
+ assert.equal(await direct.locator('#mmTrialOffer').textContent(),'14 days free. No card. No automatic charge.');
+ assert.equal(await direct.locator('#mmTrialEntry a').getAttribute('href'),'https://miseenprice.co.uk/free-recipe-costing-calculator#try-recipe');
+ assert.equal(await direct.locator('#mmSignUp').isVisible(),false);
+ assert.equal(await direct.locator('#mmSignIn').isVisible(),true);
  for(const width of [320,390,1440]){
-  await page.setViewportSize({width,height:700});
-  const cta=await page.locator('#mmChooseTrial').boundingBox();
+  await direct.setViewportSize({width,height:700});
+  const cta=await direct.locator('#mmChooseTrial').boundingBox();
   assert.ok(cta&&cta.y+cta.height<=700,'Trial call to action fits the first viewport at '+width);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Trial entry fits '+width);
+  assert.ok(await direct.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Trial entry fits '+width);
  }
- await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>{
+ await direct.setViewportSize({width:390,height:844});
+ await direct.evaluate(()=>{
   window.__authActions=[];
   __testClient.auth.signUp=async()=>{__authActions.push('signup');return {data:{},error:null};};
   __testClient.auth.signInWithPassword=async()=>{__authActions.push('signin');return {error:null};};
  });
- await page.locator('#mmEmail').fill('chef@example.invalid');
- await page.locator('#mmPassword').fill('synthetic-password');
- await page.locator('#mmPassword').press('Enter');
- assert.deepEqual(await page.evaluate(()=>__authActions),['signin']);
- await page.locator('#mmChooseTrial').click();
- assert.equal(await page.locator('#mmTrialEntry').isVisible(),false);
- assert.equal(await page.locator('#mmEmail').inputValue(),'chef@example.invalid');
- assert.equal(await page.locator('#mmEmail').evaluate(el=>el===document.activeElement),true);
- assert.equal(await page.locator('#mmPassword').getAttribute('autocomplete'),'new-password');
- assert.deepEqual(await page.evaluate(()=>__authActions),['signin'],'Choosing trial only opens the form; it does not submit credentials');
- await page.locator('#mmPassword').press('Enter');
- assert.deepEqual(await page.evaluate(()=>__authActions),['signin','signup']);
+ await direct.locator('#mmEmail').fill('chef@example.invalid');
+ await direct.locator('#mmPassword').fill('synthetic-password');
+ await direct.locator('#mmPassword').press('Enter');
+ assert.deepEqual(await direct.evaluate(()=>__authActions),['signin']);
+ await direct.locator('#mmChooseTrial').click();
+ assert.equal(await direct.locator('#mmTrialEntry').isVisible(),false);
+ assert.equal(await direct.locator('#mmEmail').inputValue(),'chef@example.invalid');
+ assert.equal(await direct.locator('#mmEmail').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await direct.locator('#mmPassword').getAttribute('autocomplete'),'new-password');
+ assert.deepEqual(await direct.evaluate(()=>__authActions),['signin'],'Choosing trial only opens the form; it does not submit credentials');
+ await direct.locator('#mmPassword').press('Enter');
+ assert.deepEqual(await direct.evaluate(()=>__authActions),['signin','signup']);
  checks.push('Direct app visits show trial terms and the calculator; Enter signs in until the chef chooses trial');
+ await direct.close();
  await page.goto(origin+'/?intent=trial');await page.waitForFunction(()=>mmAppBooted);
  assert.equal(await page.locator('#mmAuthTitle').textContent(),'Start your 14-day free trial');
  assert.equal(await page.locator('#mmSignUp').textContent(),'Create account');
@@ -95,6 +97,7 @@ try{
  await page.locator('#mmPassword').fill('synthetic-password');
  await page.locator('#mmPassword').press('Enter');
  await page.locator('#mmSignIn').click();
+ await page.waitForFunction(()=>__authActions.length===2);
  assert.deepEqual(await page.evaluate(()=>__authActions),['signup','signin']);
  assert.equal(await page.locator('#firstUseGuide').isVisible(),false);
  await page.evaluate(()=>{
