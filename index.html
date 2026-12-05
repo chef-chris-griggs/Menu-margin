@@ -27,7 +27,7 @@
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"74380b01dfe04aeca8a2b90baf6ad809"}'></script>
 <!-- End Cloudflare Web Analytics -->
 <link rel="stylesheet" href="./styles/recipe-scan.css?v=0.4.0-manual-prices">
-<link rel="stylesheet" href="./styles/app-ios.css?v=1.1.1-cost-screen">
+<link rel="stylesheet" href="./styles/app-ios.css?v=1.1.2-recipe-csv">
 <link rel="stylesheet" href="./styles/first-use.css?v=1.1.0-sample-dish">
 <link rel="stylesheet" href="./styles/price-impact.css?v=1.0.0">
 <link rel="stylesheet" href="./styles/recipe-attention.css?v=1.0.0">
@@ -284,6 +284,22 @@
         <button id="recipeScanImport" type="button">Import into costing</button>
       </div>
     </details>
+    <details class="panel recipe-csv-panel" id="recipeCsvPanel">
+      <summary><strong>Import a recipe spreadsheet (CSV)</strong></summary>
+      <div class="recipe-csv-body">
+        <p>Use the <a href="https://miseenprice.co.uk/recipe-costing-spreadsheet-template">free Mise en Price template</a> and save one dish as a UTF-8 CSV. Your file is read on this device.</p>
+        <div class="field"><label for="recipeCsvFile">Choose recipe CSV</label><input type="file" id="recipeCsvFile" accept=".csv,text/csv"></div>
+        <p role="status" aria-live="polite" id="recipeCsvStatus"></p>
+        <section id="recipeCsvReview" hidden aria-label="Review spreadsheet ingredients">
+          <h2>Review your spreadsheet</h2>
+          <p id="recipeCsvSummary"></p>
+          <ul id="recipeCsvRows"></ul>
+          <p>Loading gives you an unsaved recipe to check. It won’t add supplier prices or overwrite saved recipes. Save it separately when ready.</p>
+          <button type="button" id="recipeCsvLoad" disabled>Load as new recipe</button>
+          <button type="button" class="secondary" id="recipeCsvCancel">Clear preview</button>
+        </section>
+      </div>
+    </details>
     <div id="toast" class="toast app-toast" role="status" aria-live="polite" hidden></div>
     <div class="costing-layout" id="costingLayout">
       <section id="recipeEditorStart" class="panel recipe-details-panel" aria-labelledby="recipeDetailsTitle" tabindex="-1">
@@ -458,6 +474,7 @@
 <script src="./js/menu.js?v=2.2.0"></script>
 <script src="./js/app-ui.js?v=1.0.2-cost-screen"></script>
 <script src="./js/first-use.js?v=1.2.0-sample-dish"></script>
+<script type="module" src="./js/recipe-csv-ui.mjs?v=1"></script>
 <script src="./js/price-impact.js?v=1.0.0"></script>
 <script src="./js/price-impact-ui.js?v=1.0.0"></script>
 <script src="./js/recipe-attention.js?v=1.0.0"></script>
