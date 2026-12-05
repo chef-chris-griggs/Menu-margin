@@ -27,3 +27,12 @@
 @media(prefers-reduced-motion:reduce){.first-use-guide>details>summary>svg{transition:none}}
 @media(max-width:700px){body[data-first-use-open]>.mobile-summary{display:none}}
 @media print{.first-use-guide,#firstUseShow{display:none!important}}
+
+.sample-dish{padding-bottom:16px}
+.sample-dish-price{max-width:260px;margin-bottom:6px;gap:5px}
+.sample-dish-price input{font-size:16px;min-height:44px}
+.sample-dish-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:400px;margin:0 0 12px}
+.sample-dish-result>div{display:grid;gap:3px;padding:9px 12px;background:#fff;border:1px solid #ccdcca;border-radius:12px;overflow-wrap:anywhere}
+.sample-dish-result span{color:#4b604d;font-size:.78rem}
+.sample-dish-result strong{font-variant-numeric:tabular-nums;font-size:1.1rem}
+#sampleDishError{color:#873136}

@@ -122,9 +122,11 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await review.waitFor();
     await confirmed.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.equal(await confirmed.locator('#firstUseGuide').isHidden(),true,'A carried dish must not compete with a second onboarding prompt');
+    assert.equal(await confirmed.locator('#firstUseSample').isHidden(),true,'A carried dish takes precedence over the sample');
     await review.click();
     await confirmed.locator('#firstUseGuide').waitFor();
     await confirmed.waitForFunction(()=>document.getElementById('firstUseNextAction').textContent==='Save recipe');
+    assert.equal(await confirmed.locator('#firstUseSample').isHidden(),true,'The example stays out of the way while reviewing the real dish');
     assert.equal(await confirmed.locator('#recipeName').inputValue(),'Soup for Friday');
     assert.equal(await confirmed.locator('#ingredients tr').count(),3);
     assert.equal(await confirmed.locator('#ingredients .price').first().inputValue(),'8');

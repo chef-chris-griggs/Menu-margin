@@ -100,6 +100,7 @@ try{
  await page.waitForFunction(()=>__authActions.length===2);
  assert.deepEqual(await page.evaluate(()=>__authActions),['signup','signin']);
  assert.equal(await page.locator('#firstUseGuide').isVisible(),false);
+ assert.equal(await page.locator('#firstUseSample').isVisible(),false);
  await page.evaluate(()=>{
   // Preserve the existing synthetic record as a returning chef's separate account.
   __db.recipes[0].user_id='account-b';__db.recipes[0].name='Returning chef recipe';__db.recipes[0].recipe_data.name='Returning chef recipe';
@@ -114,6 +115,46 @@ try{
  assert.equal(await page.locator('#mmGlobalError').isVisible(),false);await mkdir(path.join(root,'reports/first-use'),{recursive:true});await page.screenshot({path:path.join(root,'reports/first-use/welcome-'+browserName+'.png')});
  assert.equal(await page.evaluate(()=>readLibrary().length),0);assert.equal(await page.evaluate(()=>readPriceBook().length),0);
  checks.push('Only an authenticated new account sees the automatic first-recipe guide');
+ // Use the real app UI and compare everything the sample must leave alone.
+ const snapshot=()=>page.evaluate(()=>JSON.stringify({
+  db:__db,library:readLibrary(),book:readPriceBook(),draft:localStorage.getItem(mmDraftKey(mmUser.id)),
+  name:document.getElementById('recipeName').value,editorRows:mmIngredientRowData(document.querySelector('#ingredients tr')),
+  dirty:hasUnsavedChanges
+ }));
+ const beforeSample=await snapshot();
+ const sampleButton=page.locator('#firstUseSample'),sample=page.locator('#sampleDish'),packPrice=page.locator('#sampleChickenPrice');
+ await sampleButton.click();
+ assert.equal(await sample.isVisible(),true);
+ assert.equal(await page.locator('#sampleDishTitle').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#samplePortion').textContent(),'£1.50');
+ assert.equal(await page.locator('#sampleGp').textContent(),'75.0%');
+ await packPrice.fill('25');
+ assert.equal(await page.locator('#samplePortion').textContent(),'£1.65');
+ assert.equal(await page.locator('#sampleGp').textContent(),'72.5%');
+ for(const bad of ['', '-1','1.005']){
+  await packPrice.fill(bad);
+  assert.equal(await packPrice.getAttribute('aria-invalid'),'true');
+  assert.equal(await page.locator('#samplePortion').textContent(),'—');
+  assert.equal(await page.locator('#sampleGp').textContent(),'—');
+ }
+ await packPrice.fill('0');
+ assert.equal(await page.locator('#samplePortion').textContent(),'£0.90');
+ assert.equal(await page.locator('#sampleGp').textContent(),'85.0%');
+ await page.setViewportSize({width:320,height:700});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Sample fits a narrow phone');
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('#sampleBack').click();
+ assert.equal(await sample.isVisible(),false);
+ assert.equal(await sampleButton.evaluate(el=>el===document.activeElement),true);
+ await sampleButton.click();
+ assert.equal(await packPrice.inputValue(),'20.00','Sample edits reset when reopening');
+ await page.locator('#sampleOwnDish').click();
+ assert.equal(await sample.isVisible(),false);
+ assert.equal(await page.locator('#recipeName').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await snapshot(),beforeSample,'Sample makes no recipe, price, editor or recovery draft changes');
+ await openGuide();
+ checks.push('Sample changes £1.50 / 75.0% to £1.65 / 72.5%, handles invalid prices, and cannot save to the editor, draft, library or price book');
+
  // Hiding/reopening reads existing state without writing preferences or records.
  await page.evaluate(()=>{window.__guideStorageWrites=[];window.__originalStorageSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){__guideStorageWrites.push(key);return __originalStorageSet.call(this,key,value);};});
  await page.locator('[data-guide-action="hide"]').click();assert.equal(await page.locator('#firstUseGuide').isVisible(),false);
@@ -132,7 +173,7 @@ try{
  await page.locator('#recipeName').fill('TEST olive oil recipe');await page.locator('#yield').fill('2');
  const row=page.locator('#ingredients tr').first();
  await row.locator('.ingredient').fill('TEST olive oil');await row.locator('.qty').fill('200');await row.locator('.qty-unit').selectOption('ml');await row.locator('.pack').fill('5');await row.locator('.pack-unit').selectOption('l');await row.locator('.price').fill('25');
- await progress(2);assert.equal(await page.evaluate(()=>readPriceBook().length),0);assert.equal(await page.locator('#batchCost').textContent(),'£1.00');
+ await progress(2);assert.equal(await sampleButton.isHidden(),true,'A real recipe takes precedence over the example');assert.equal(await page.evaluate(()=>readPriceBook().length),0);assert.equal(await page.locator('#batchCost').textContent(),'£1.00');
  await openGuide();await page.locator('#firstUseNextAction').click();assert.equal(await page.locator('#sellingPrice').evaluate(node=>node===document.activeElement),true);
  await page.locator('#sellingPrice').fill('5');await progress(3);assert.equal(await page.locator('#gpPct').textContent(),'90.0%');
  assert.equal(await page.evaluate(()=>readLibrary().length),0);assert.equal(await page.evaluate(()=>__db.recipes.filter(r=>r.user_id==='account-a').length),0);
