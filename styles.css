@@ -153,7 +153,6 @@ body.mm-authenticated > #mmSubscriptionGate { display: none !important; }
 #mmAuthGate h1, #mmSubscriptionGate h1 { margin: 8px 0 10px; font-size: clamp(1.7rem, 6vw, 2.35rem); line-height: 1.1; letter-spacing: -.045em; }
 #mmAuthGate #mmAuthTitle { font-size: clamp(1.2rem, 5.5vw, 2.1rem); text-wrap: balance; }
 .mm-trial-entry { display: grid; justify-items: start; gap: 8px; margin: 16px 0; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
-.mm-trial-entry[hidden] { display: none; }
 .mm-trial-entry p { margin: 0; font-size: .9rem; }
 .mm-trial-entry a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700; }
 #mmAuthGate p, #mmSubscriptionGate p { color: var(--muted); }
