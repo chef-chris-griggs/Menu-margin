@@ -101,3 +101,16 @@
  .mobile-summary{left:10px;right:10px;gap:6px;padding-inline:8px}
  .mobile-summary .mini-actions button{padding-inline:6px}
 }
+
+.recipe-csv-panel{margin:1rem 0;padding:1rem;overflow-wrap:anywhere}
+.recipe-csv-panel>summary{cursor:pointer;min-height:24px}
+.recipe-csv-body{padding-top:8px}
+.recipe-csv-body input[type=file]{max-width:100%;min-width:0}
+.recipe-csv-body #recipeCsvStatus:empty{display:none}
+#recipeCsvRows{list-style:none;display:grid;gap:8px;padding:0}
+#recipeCsvRows li{padding:12px;border:1px solid var(--line);border-radius:12px}
+#recipeCsvRows p{margin:4px 0}
+#recipeCsvRows label{display:grid;gap:4px}
+#recipeCsvRows select{max-width:180px;min-height:44px}
+#recipeCsvReview button{margin:4px 4px 0 0}
+@media print{.recipe-csv-panel{display:none!important}}
