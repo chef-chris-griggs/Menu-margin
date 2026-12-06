@@ -66,14 +66,20 @@ async function run(browserType,viewport) {
     check((await page.locator('#gpPercent').textContent())==='89.6%','initial demo GP incorrect');
     await page.locator('#sellPrice').fill('10');
     check((await page.locator('#gpPercent').textContent())==='94.8%','changing sale price did not update GP');
-    // Blank and zero ex-VAT prices cannot produce a meaningful GP percentage.
+    // Cost-only kitchens see useful costs without misleading GP values.
     for (const value of ['', '0']) {
       await page.locator('#sellPrice').fill(value);
-      check((await page.locator('#demoError').textContent()).includes('selling price greater than zero'),'blank or zero selling price incorrectly accepted: '+JSON.stringify(value));
-      for (const id of ['batchCost','portionCost','gpValue','gpPercent']) {
-        check((await page.locator('#'+id).textContent())==='—','invalid sale price displayed misleading '+id);
+      check((await page.locator('#demoError').textContent())==='','missing selling price blocked costing');
+      check(await page.locator('#demoPriceHint').isVisible(),'optional-price explanation hidden');
+      check((await page.locator('#batchCost').textContent())==='£5.20','missing price blanked ingredient batch cost');
+      check((await page.locator('#portionCost').textContent())==='£0.52','missing price blanked cost per portion');
+      for (const id of ['gpValue','gpPercent','foodCostPercent']) {
+        check((await page.locator('#'+id).textContent())==='—','missing price displayed misleading '+id);
       }
     }
+    await page.locator('#sellPrice').fill('-1');
+    check((await page.locator('#demoError').textContent()).includes('Enter a valid selling price'),'negative selling price accepted');
+    check((await page.locator('#gpPercent').textContent())==='—','negative selling price displayed GP');
     await page.locator('#sellPrice').fill('10');
     check((await page.locator('#demoError').textContent())==='','valid selling price did not recover');
     check((await page.locator('#gpPercent').textContent())==='94.8%','restored selling price GP incorrect');
@@ -183,7 +189,9 @@ async function run(browserType,viewport) {
         await seo.locator('.demo-ingredient').last().locator('input[type="text"]').fill('Butter');
         check((await seo.locator('#demoError').textContent())==='',slug+' valid added ingredient rejected');
         await seo.locator('#sellPrice').fill('0');
-        check((await seo.locator('#demoError').textContent()).includes('selling price greater than zero'),slug+' zero selling price accepted');
+        check((await seo.locator('#demoError').textContent())==='',slug+' zero selling price blocked costing');
+        check((await seo.locator('#portionCost').textContent())==='£0.52',slug+' cost per portion incorrect without selling price');
+        check((await seo.locator('#foodCostPercent').textContent())==='—',slug+' food cost percentage shown without selling price');
         await seo.locator('#sellPrice').fill('5');
         await seo.locator('.demo-ingredient').last().locator('.demo-remove').click();
         check(await seo.locator('.demo-ingredient').count()===3,slug+' remove-ingredient action failed');

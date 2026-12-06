@@ -7,7 +7,7 @@
   const units = {g:'weight', kg:'weight', l:'volume', ml:'volume', each:'each'};
   function valid(dish) {
     return dish && typeof dish.name === 'string' && Number.isSafeInteger(dish.yield) && dish.yield > 0 &&
-      Number.isFinite(dish.sellingPrice) && dish.sellingPrice > 0 && Array.isArray(dish.ingredients) &&
+      Number.isFinite(dish.sellingPrice) && dish.sellingPrice >= 0 && Array.isArray(dish.ingredients) &&
       dish.ingredients.length > 0 && dish.ingredients.every(row => row && typeof row.name === 'string' && row.name.trim() &&
         Object.hasOwn(units,row.qtyUnit) && units[row.qtyUnit] === units[row.packUnit] &&
         Number.isFinite(row.qty) && row.qty > 0 && Number.isFinite(row.pack) && row.pack > 0 &&
