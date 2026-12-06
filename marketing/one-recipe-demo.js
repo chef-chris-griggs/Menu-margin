@@ -4,11 +4,35 @@ const examples=[['Tomatoes','2','kg','5','kg','8.00'],['Onions','0.5','kg','5','
 function addRow(data=['','1','kg','1','kg','0']){const row=document.createElement('div');row.className='demo-ingredient';const fields=[['Ingredient','text',data[0]],['Used','number',data[1]],['Unit','select',data[2]],['Pack size','number',data[3]],['Pack unit','select',data[4]],['Pack price (£)','number',data[5]]];fields.forEach(([label,type,value],index)=>{const wrapper=document.createElement('label');wrapper.textContent=label;let el;if(type==='select'){el=document.createElement('select');['g','kg','ml','l','each'].forEach(u=>{const option=document.createElement('option');option.value=u;option.textContent=u;el.append(option)})}else{el=document.createElement('input');el.type=type;if(type==='number'){el.min=index===5?'0':'0.000001';el.step='any'}else el.maxLength=100}el.value=value;el.addEventListener('input',calculate);el.addEventListener('change',calculate);wrapper.append(el);row.append(wrapper)});const remove=document.createElement('button');remove.type='button';remove.className='demo-secondary demo-remove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove ingredient');remove.addEventListener('click',()=>{row.remove();calculate()});row.append(remove);rows.append(row);calculate()}
 function toBase(q,u){return q*({kg:1000,g:1,l:1000,ml:1,each:1}[u]||NaN)}
 function family(u){return ['kg','g'].includes(u)?'weight':['l','ml'].includes(u)?'volume':'each'}
-function calculate(){const portionsField=document.getElementById('portions'),sellField=document.getElementById('sellPrice');const portions=Number(portionsField.value),sell=Number(sellField.value);let total=0,error='';const list=[...rows.children];if(!portionsField.value.trim()||!sellField.value.trim()||!Number.isInteger(portions)||portions<1||!Number.isFinite(sell)||sell<=0)error='Enter a valid portion count and a selling price greater than zero.';if(!list.length)error='Add at least one ingredient.';for(const row of list){const [name,used,unit,pack,packUnit,price]=[...row.querySelectorAll('input,select')].map(e=>e.value),u=Number(used),p=Number(pack),c=Number(price);if(!name.trim()||!Number.isFinite(u)||u<=0||!Number.isFinite(p)||p<=0||!price.trim()||!Number.isFinite(c)||c<0){error='Complete each ingredient with positive quantities and a non-negative pack price.';break}if(family(unit)!==family(packUnit)){error='Ingredient and pack units must match (weight, volume or each).';break}total+=toBase(u,unit)/toBase(p,packUnit)*c}if(!Number.isFinite(total))error='Check your quantities and pack prices.';const portion=total/portions,gp=sell-portion;document.getElementById('demoError').textContent=error;for(const [id,val] of [['batchCost',total],['portionCost',portion],['gpValue',gp]])document.getElementById(id).textContent=error?'—':money(val);document.getElementById('gpPercent').textContent=error?'—':sell>0?(gp/sell*100).toFixed(1)+'%':'N/A';
-  const foodCostPercent = document.getElementById('foodCostPercent');
-  if (foodCostPercent) {
-    foodCostPercent.textContent = error ? '—' : (portion / sell * 100).toFixed(1) + '%';
+function calculate(){
+  const portionsField=document.getElementById('portions'),sellField=document.getElementById('sellPrice');
+  const portions=Number(portionsField.value),sell=Number(sellField.value);
+  const hasPrice=sell>0;
+  let total=0,error='';
+  const list=[...rows.children];
+  if(!portionsField.value.trim()||!Number.isInteger(portions)||portions<1)error='Enter a valid portion count.';
+  if(sellField.validity.badInput||!Number.isFinite(sell)||sell<0)error='Enter a valid selling price or leave it blank.';
+  if(!list.length)error='Add at least one ingredient.';
+  for(const row of list){
+    const [name,used,unit,pack,packUnit,price]=[...row.querySelectorAll('input,select')].map(e=>e.value);
+    const u=Number(used),p=Number(pack),c=Number(price);
+    if(!name.trim()||!Number.isFinite(u)||u<=0||!Number.isFinite(p)||p<=0||!price.trim()||!Number.isFinite(c)||c<0){
+      error='Complete each ingredient with positive quantities and a non-negative pack price.';break;
+    }
+    if(family(unit)!==family(packUnit)){error='Ingredient and pack units must match (weight, volume or each).';break;}
+    total+=toBase(u,unit)/toBase(p,packUnit)*c;
   }
+  if(!Number.isFinite(total))error='Check your quantities and pack prices.';
+  const portion=total/portions,gp=sell-portion;
+  document.getElementById('demoError').textContent=error;
+  document.getElementById('batchCost').textContent=error?'—':money(total);
+  document.getElementById('portionCost').textContent=error?'—':money(portion);
+  document.getElementById('gpValue').textContent=error||!hasPrice?'—':money(gp);
+  document.getElementById('gpPercent').textContent=error||!hasPrice?'—':(gp/sell*100).toFixed(1)+'%';
+  const foodCostPercent=document.getElementById('foodCostPercent');
+  if(foodCostPercent)foodCostPercent.textContent=error||!hasPrice?'—':(portion/sell*100).toFixed(1)+'%';
+  const priceHint=document.getElementById('demoPriceHint');
+  if(priceHint)priceHint.hidden=Boolean(error)||hasPrice;
 }
 document.getElementById('addIngredient').addEventListener('click',()=>{
   addRow();
@@ -33,7 +57,7 @@ if(copyDemoButton){copyDemoButton.addEventListener('click',async()=>{
     const fields=[...row.querySelectorAll('input,select')].map(el=>el.value.trim());
     return fields[0]+': '+fields[1]+' '+fields[2]+' used; pack '+fields[3]+' '+fields[4]+' at £'+fields[5];
   });
-  const content=['Mise en Price recipe calculator','Recipe: '+recipe,'Portions: '+portions,'Selling price per portion ex VAT: £'+selling,'Ingredients:',...ingredientLines,'Batch cost: '+document.getElementById('batchCost').textContent,'Cost per portion: '+document.getElementById('portionCost').textContent,'Food-cost GP: '+document.getElementById('gpPercent').textContent].join('\n');
+  const content=['Mise en Price recipe calculator','Recipe: '+recipe,'Portions: '+portions,'Selling price per portion ex VAT: '+(Number(selling)>0?'£'+selling:'Not entered'),'Ingredients:',...ingredientLines,'Batch cost: '+document.getElementById('batchCost').textContent,'Cost per portion: '+document.getElementById('portionCost').textContent,'Food-cost GP: '+document.getElementById('gpPercent').textContent].join('\n');
   try{
     if(!navigator.clipboard || !navigator.clipboard.writeText)throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(content);

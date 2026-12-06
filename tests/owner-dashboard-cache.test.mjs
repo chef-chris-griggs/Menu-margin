@@ -10,7 +10,7 @@ test('owner dashboard and trial messaging share a fresh PWA revision', () => {
  const authRevision = 'js/auth.js?v=2.1.11-trial-entry';
  assert.ok(html.includes(authRevision));
  assert.ok(sw.includes(authRevision));
- assert.match(sw, /const CACHE_NAME = CACHE_PREFIX \+ 'v2\.0\.32-recipe-csv';/);
+ assert.match(sw, /const CACHE_NAME = CACHE_PREFIX \+ 'v2\.0\.33-optional-price';/);
  assert.ok(auth.includes('mmRefreshOwnerDashboardLink'));
  assert.ok(auth.includes("rpc('menu_margin_owner_signup_metrics')"));
 });
