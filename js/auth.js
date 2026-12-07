@@ -639,7 +639,7 @@ async function mmCreateAccount(){
    if(!data.session){
     const dishKept = created && window.mmKeepCalculatorDraftForConfirmation?.(data.user.id);
     mmAuthMessage(dishKept
-      ? 'Check your email and open the confirmation link in this browser. Your calculator dish is ready to review after you start your trial.'
+      ? 'Open the link in your email to confirm your account. If it opens in a different browser, return to this browser and sign in with the same email and password. Start your trial here to review the calculator dish. This browser keeps the draft for up to 24 hours.'
       : 'Account created. Check your email for the confirmation link, then return here and sign in.');
    }
   }
