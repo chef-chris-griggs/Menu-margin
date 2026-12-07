@@ -97,7 +97,7 @@ if(copyDemoButton){copyDemoButton.addEventListener('click',async()=>{
 
 const carryDish = document.getElementById('carryDish');
 if (carryDish) {
-  let appTab, draft, acknowledgmentTimer;
+  let appTab, draft, acknowledgmentTimer, clickedCampaign;
   const ACKNOWLEDGMENT_TIMEOUT_MS = 12000;
   function clearAcknowledgmentTimer() {
     if (acknowledgmentTimer) clearTimeout(acknowledgmentTimer);
@@ -131,6 +131,7 @@ if (carryDish) {
       })
     };
     clearAcknowledgmentTimer();
+    clickedCampaign = window.mepCalculatorCampaign?.();
     appTab = window.open(carryDish.href + '&from=calculator', '_blank');
     if (appTab) {
       status.textContent = 'Keep this calculator open until the app receives your dish.';
@@ -148,6 +149,12 @@ if (carryDish) {
   });
   window.addEventListener('message', event => {
     if (!appTab || event.source !== appTab || event.origin !== appOrigin) return;
+    if (event.data === 'mep-request-calculator-campaign-v1') {
+      // The exact app tab requests this separately from the draft, and only
+      // after opting in to app analytics. Website consent must still be active.
+      const campaign = window.mepCalculatorCampaign?.();
+      if (campaign && campaign === clickedCampaign) appTab.postMessage({type:'mep-calculator-campaign-v1', campaign}, appOrigin);
+    }
     if (event.data === 'mep-request-calculator-draft' && draft) appTab.postMessage({type:'mep-calculator-draft', draft}, appOrigin);
     if (event.data === 'mep-calculator-draft-unavailable') showTrialFallback('The app could not keep the draft on this device. Your entries are still here.');
     if (event.data === 'mep-calculator-draft-received' && draft) {

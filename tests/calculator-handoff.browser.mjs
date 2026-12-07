@@ -187,3 +187,6 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     console.log(engine.name()+': '+(costOnly?'cost-only calculator, confirmation in a different browser, return and sign in':'priced calculator, confirmation in a new tab')+', trial activation and explicit first recipe save passed');
   } finally {await browser.close();}
 }
+
+// Run the separate consent and attribution fixture in the same CI step.
+await import('./calculator-campaign.browser.mjs');

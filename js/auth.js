@@ -558,7 +558,7 @@ async function mmStartTrial(){
    // The successful server activation is authoritative. Never count repeat starts,
    // expired trials, or a status request that could not be verified.
    if (hadNoTrial && mmUser?.id === userAtStart) {
-    window.mmAnalyticsTrack?.('trial_started', {trial_type:'cardless_14_day'});
+    window.mmAnalyticsTrack?.('trial_started', {trial_type:'cardless_14_day'}, userAtStart);
    }
    message.textContent='Your free trial is active. No card is required. Opening your account…';
    await mmEnterApp(mmUser,true);return;
@@ -635,7 +635,7 @@ async function mmCreateAccount(){
    // Supabase can deliberately return an obfuscated user for an existing
    // address. Only a newly created identity qualifies as a signup.
    const created = data?.user?.identities?.length > 0;
-   if(created)window.mmAnalyticsTrack?.('sign_up', {method:'email'});
+   if(created)window.mmAnalyticsTrack?.('sign_up', {method:'email'}, data.user.id);
    if(!data.session){
     const dishKept = created && window.mmKeepCalculatorDraftForConfirmation?.(data.user.id);
     mmAuthMessage(dishKept

@@ -35,6 +35,23 @@
     if (searchSources.length === 1 && searchSources[0] === 'ai-uk') url.searchParams.set('googsrc', 'ai-uk');
     return url.href;
   }
+  // Exact public link tuples only. Never forward raw query strings or UTM content.
+  const calculatorCampaigns = new Map([
+    ['facebook/organic_social/same_dish_less_profit', 'facebook_same_dish'],
+    ['facebook/organic_social/uk_catering_pack_cost', 'facebook_catering_pack'],
+    ['facebook/organic_social/uk_chefs_usable_yield', 'facebook_chefs_yield'],
+    ['costing_worksheet/referral/chicken_wrap_exercise', 'worksheet_chicken_wrap'],
+    ['buoy_events/referral/new_trader_costing', 'buoy_trader_costing'],
+    ['great_british_food_festival/referral/trader_resource', 'food_festival_traders'],
+    ['direct_outreach/email/one_dish_december', 'outreach_one_dish']
+  ]);
+  window.mepCalculatorCampaign = () => {
+    if (!allowed || !loaded || readChoice() !== 'accepted' || location.origin !== 'https://miseenprice.co.uk') return null;
+    const params = new URLSearchParams(location.search);
+    const values = ['utm_source', 'utm_medium', 'utm_campaign'].map(name => params.getAll(name));
+    if (values.some(parts => parts.length !== 1 || !/^[a-z0-9_]{1,50}$/.test(parts[0]))) return null;
+    return calculatorCampaigns.get(values.map(parts => parts[0]).join('/')) || null;
+  };
   function safeReferrer() {
     try { return document.referrer ? new URL(document.referrer).origin + '/' : ''; } catch { return ''; }
   }

@@ -60,11 +60,15 @@ for (const engine of [chromium, webkit]) {
     const events = await page.evaluate(() => window.dataLayer.filter(a => a[0] === 'event').map(a => Array.from(a)));
     assert.deepEqual(events.map(e => e[1]), ['signup_start', 'sign_up', 'trial_started', 'first_recipe_saved', 'first_invoice_imported']);
     assert.doesNotMatch(JSON.stringify(events), /secret|email_address|account_id|private-account/);
+    await page.evaluate(() => localStorage.setItem('mep-calculator-campaign-v1', JSON.stringify({
+      account:'private-account', campaign:'worksheet_chicken_wrap', started:false, at:Date.now()
+    })));
     await page.getByRole('button', {name:'Analytics settings'}).click();
     await Promise.all([page.waitForEvent('load'), page.getByRole('button', {name:'Reject analytics'}).click()]);
-    const after = await page.evaluate(() => ({disabled:window['ga-disable-G-E2DHD366MW'],tag:document.querySelector('#mep-app-google-tag')}));
+    const after = await page.evaluate(() => ({disabled:window['ga-disable-G-E2DHD366MW'],tag:document.querySelector('#mep-app-google-tag'),campaign:localStorage.getItem('mep-calculator-campaign-v1')}));
     assert.equal(after.disabled, true);
     assert.equal(after.tag, null);
+    assert.equal(after.campaign, null, 'Withdrawal clears any unsent campaign linkage');
     assert.equal(thirdParty.length, 1, 'No Google calls after withdrawing consent');
     console.log('PASS app consent', engine.name());
     await context.close();
