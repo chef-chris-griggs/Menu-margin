@@ -10,54 +10,66 @@ const mime={'.js':'application/javascript','.mjs':'application/javascript','.css
 for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromium,webkit])) for (const costOnly of [false,true]) {
   const browser=await engine.launch(engine===chromium && process.env.MEP_TEST_CHROMIUM ? {executablePath:process.env.MEP_TEST_CHROMIUM} : {});
   try {
-    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
     const errors=[];
-    context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
-    await context.route('**/*',async route=>{
-      const url=new URL(route.request().url());
-      if (url.origin!==website && url.origin!==app) return route.abort();
-      if (url.pathname==='/vendor/supabase/supabase.js') return route.fulfill({contentType:'application/javascript',body:'window.supabase={createClient:()=>window.__testClient};'});
-      const root=url.origin===website?'marketing/':'';
-      const file=url.pathname==='/'?'index.html':extname(url.pathname)?url.pathname.slice(1):url.pathname.slice(1)+'.html';
-      try {await route.fulfill({contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(root+file)});}
-      catch {await route.fulfill({status:404});}
-    });
-    await context.addInitScript(({app,account,email})=>{
-      if (location.origin!==app) return;
-      const isConfirmation=new URL(location.href).searchParams.has('simulate-email-confirmation');
-      let started=false;
-      const user={id:account,email,identities:[{id:'identity-one'}]};
-      window.__writes=[];
-      window.__signupOptions=[];
-      window.__testClient={
-        auth:{
-          getSession:async()=>({data:{session:isConfirmation?{user}:null}}),
-          onAuthStateChange(){},
-          signUp:async({email:address,options})=>{
-            window.__signupOptions.push(options);
-            return {data:{user:address===email?user:{id:'obfuscated',identities:[]},session:null},error:null};
-          },
-        },
-        rpc:async name=>{
-          if(name==='menu_margin_start_cardless_trial'){started=true;return {data:new Date(Date.now()+86400000).toISOString(),error:null};}
-          return {data:({menu_margin_billing_enabled:true,menu_margin_has_paid_access:started})[name]??null,error:null};
-        },
-        from(table){
-          let write;
-          const query={select(){return query;},eq(){return query;},order(){return query;},range(){return query;},abortSignal(){return query;},
-            upsert(value){write=value;return query;},then(resolve){
-              if(write){window.__writes.push({table,...write});return Promise.resolve(resolve({data:[{id:write.id,updated_at:write.updated_at}],error:null}));}
-              return Promise.resolve(resolve({data:[],count:0,error:null}));
-            }};
-          return query;
-        }
-      };
-      window.__testAnalytics=[];
-      window.addEventListener('DOMContentLoaded',()=>{
-        window.mmAnalyticsTrack=name=>window.__testAnalytics.push(name);
-        window.mmTrackFirstUse=(name,id)=>window.__testAnalytics.push([name,id]);
+    async function createPhoneContext(){
+      const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+      context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
+      await context.route('**/*',async route=>{
+        const url=new URL(route.request().url());
+        if (url.origin!==website && url.origin!==app) return route.abort();
+        if (url.pathname==='/vendor/supabase/supabase.js') return route.fulfill({contentType:'application/javascript',body:'window.supabase={createClient:()=>window.__testClient};'});
+        const root=url.origin===website?'marketing/':'';
+        const file=url.pathname==='/'?'index.html':extname(url.pathname)?url.pathname.slice(1):url.pathname.slice(1)+'.html';
+        try {await route.fulfill({contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(root+file)});}
+        catch {await route.fulfill({status:404});}
       });
-    },{app,account,email});
+      await context.addInitScript(({app,account,email})=>{
+        if (location.origin!==app) return;
+        const isConfirmation=new URL(location.href).searchParams.has('simulate-email-confirmation');
+        let started=false;
+        const authListeners=[];
+        const user={id:account,email,identities:[{id:'identity-one'}]};
+        window.__writes=[];
+        window.__signupOptions=[];
+        window.__testClient={
+          auth:{
+            getSession:async()=>({data:{session:isConfirmation?{user}:null}}),
+            onAuthStateChange(callback){authListeners.push(callback);},
+            async signInWithPassword({email:address,password}){
+              if(address!==email || password!=='test-password' || !window.__testEmailConfirmed){
+                return {error:{message:'Unconfirmed account or incorrect credentials'}};
+              }
+              authListeners.forEach(callback=>callback('SIGNED_IN',{user}));
+              return {error:null};
+            },
+            signUp:async({email:address,options})=>{
+              window.__signupOptions.push(options);
+              return {data:{user:address===email?user:{id:'obfuscated',identities:[]},session:null},error:null};
+            },
+          },
+          rpc:async name=>{
+            if(name==='menu_margin_start_cardless_trial'){started=true;return {data:new Date(Date.now()+86400000).toISOString(),error:null};}
+            return {data:({menu_margin_billing_enabled:true,menu_margin_has_paid_access:started})[name]??null,error:null};
+          },
+          from(table){
+            let write;
+            const query={select(){return query;},eq(){return query;},order(){return query;},range(){return query;},abortSignal(){return query;},
+              upsert(value){write=value;return query;},then(resolve){
+                if(write){window.__writes.push({table,...write});return Promise.resolve(resolve({data:[{id:write.id,updated_at:write.updated_at}],error:null}));}
+                return Promise.resolve(resolve({data:[],count:0,error:null}));
+              }};
+            return query;
+          }
+        };
+        window.__testAnalytics=[];
+        window.addEventListener('DOMContentLoaded',()=>{
+          window.mmAnalyticsTrack=name=>window.__testAnalytics.push(name);
+          window.mmTrackFirstUse=(name,id)=>window.__testAnalytics.push([name,id]);
+        });
+      },{app,account,email});
+      return context;
+    }
+    const context=await createPhoneContext();
     const site=await context.newPage();
     for (const path of ['/', '/one-recipe-demo', '/free-recipe-costing-calculator']) {
       await site.goto(website+path);
@@ -105,7 +117,9 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmSignupSource').selectOption({label:'Search engine'});
     await signup.locator('#mmEmail').fill(email);
     await signup.locator('#mmSignUp').click();
-    await signup.getByText(/open the confirmation link in this browser/).waitFor();
+    const instruction=signup.locator('#mmAuthMessage');
+    await instruction.filter({hasText:/If it opens in a different browser, return to this browser and sign in with the same email and password/}).waitFor();
+    assert.match(await instruction.textContent(),/up to 24 hours/);
     assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
     assert.equal(await signup.evaluate(k=>sessionStorage.getItem(k),draftKey),null);
     // The original app tab is gone, as it can be when returning from Mail.
@@ -120,7 +134,27 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await other.close();
     const confirmed=await context.newPage();
     const confirmationUrl=app+'/?simulate-email-confirmation';
-    await confirmed.goto(confirmationUrl);
+    if(costOnly){
+      // An email app opens a different browser with its own storage. It has
+      // the confirmed account, but the dish never follows the email link.
+      const mailContext=await createPhoneContext();
+      const mail=await mailContext.newPage();
+      await mail.goto(confirmationUrl);
+      await mail.locator('#mmStartTrial').waitFor();
+      assert.equal(await mail.evaluate(k=>localStorage.getItem(k),draftKey+'::user:'+account),null);
+      assert.equal(await mail.locator('#calculatorDraftPanel').isHidden(),true);
+      assert.equal(await mail.evaluate(()=>__writes.length),0);
+      await mailContext.close();
+      // Return to the browser that kept the draft, in a new tab.
+      await confirmed.goto(app);
+      // Model the auth server now accepting the confirmed account.
+      await confirmed.evaluate(()=>{window.__testEmailConfirmed=true;});
+      await confirmed.locator('#mmEmail').fill(email);
+      await confirmed.locator('#mmPassword').fill('test-password');
+      await confirmed.locator('#mmSignIn').click();
+    }else{
+      await confirmed.goto(confirmationUrl);
+    }
     await confirmed.locator('#mmStartTrial').waitFor();
     assert.equal(await confirmed.locator('#calculatorDraftPanel').isHidden(),true);
     assert.equal(await confirmed.evaluate(()=>__writes.length),0);
@@ -150,6 +184,6 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     assert.equal(saved.recipe_data.sellingPrice,costOnly?0:5);
     assert.deepEqual(await confirmed.evaluate(()=>__testAnalytics),['trial_started',['first_recipe_saved',account]]);
     assert.deepEqual(errors,[]);
-    console.log(engine.name()+': '+(costOnly?'cost-only':'priced')+' calculator, email confirmation in a new tab, trial activation and explicit first recipe save passed');
+    console.log(engine.name()+': '+(costOnly?'cost-only calculator, confirmation in a different browser, return and sign in':'priced calculator, confirmation in a new tab')+', trial activation and explicit first recipe save passed');
   } finally {await browser.close();}
 }
