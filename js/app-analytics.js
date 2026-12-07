@@ -3,7 +3,16 @@
   'use strict';
   const measurementId = 'G-E2DHD366MW';
   const consentKey = 'mep-app-analytics-consent-v1';
+  const campaignKey = 'mep-calculator-campaign-v1';
+  const website = 'https://miseenprice.co.uk';
+  const campaignLabels = new Set([
+    'facebook_same_dish', 'facebook_catering_pack', 'facebook_chefs_yield',
+    'worksheet_chicken_wrap', 'buoy_trader_costing', 'food_festival_traders', 'outreach_one_dish'
+  ]);
   const retention = 180 * 86400000;
+  const campaignLifetime = 86400000;
+  const pendingLifetime = 1800000;
+  let pendingCampaign = null, stopListening = null;
   let enabled = false, loaded = false, controls, banner;
   const analyticsName = 'ga-disable-' + measurementId;
   function choice() {
@@ -68,9 +77,80 @@
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
     document.head.append(tag);
   }
-  window.mmAnalyticsTrack = (name, parameters = {}) => {
+  function requestCalculatorCampaign() {
+    const opener = window.opener;
+    const url = new URL(location.href);
+    if (!enabled || choice() !== 'accepted' || !opener || url.origin !== 'https://app.miseenprice.co.uk' ||
+        url.pathname !== '/' || url.searchParams.get('from') !== 'calculator' ||
+        url.searchParams.get('intent') !== 'trial') return;
+    function receive(event) {
+      if (!enabled || choice() !== 'accepted' || event.source !== opener || event.origin !== website ||
+          event.data?.type !== 'mep-calculator-campaign-v1' ||
+          !campaignLabels.has(event.data.campaign)) return;
+      pendingCampaign = {campaign: event.data.campaign, at: Date.now()};
+      cleanup();
+    }
+    let timer;
+    function cleanup() {
+      window.removeEventListener('message', receive);
+      clearTimeout(timer);
+      stopListening = null;
+    }
+    stopListening = cleanup;
+    window.addEventListener('message', receive);
+    timer = setTimeout(cleanup, 5000);
+    opener.postMessage('mep-request-calculator-campaign-v1', website);
+  }
+  function readCampaign() {
+    if (choice() !== 'accepted') return null;
+    try {
+      const record = JSON.parse(localStorage.getItem(campaignKey));
+      const age = Date.now() - record?.at;
+      if (age >= 0 && age < campaignLifetime && campaignLabels.has(record.campaign) &&
+          typeof record.account === 'string' && typeof record.started === 'boolean') return record;
+      localStorage.removeItem(campaignKey);
+    } catch {}
+    return null;
+  }
+  function storeCampaign(record) {
+    try { localStorage.setItem(campaignKey, JSON.stringify(record)); } catch {}
+  }
+  function forgetCampaign() {
+    pendingCampaign = null;
+    stopListening?.();
+    try { localStorage.removeItem(campaignKey); } catch {}
+  }
+  function pendingLabel() {
+    if (choice() !== 'accepted') return null;
+    const age = Date.now() - pendingCampaign?.at;
+    return age >= 0 && age < pendingLifetime ? pendingCampaign.campaign : null;
+  }
+  function campaignParameters(campaign) {
+    return campaignLabels.has(campaign) ? {trial_campaign: campaign} : {};
+  }
+  window.mmAnalyticsTrack = (name, parameters = {}, accountId) => {
     if (!enabled || !loaded || !['sign_up', 'signup_start', 'trial_started'].includes(name)) return;
-    gtag('event', name, {...parameters, user_data: {}});
+    let campaign = null;
+    if (name === 'signup_start' || name === 'sign_up') {
+      campaign = pendingLabel();
+      if (name === 'sign_up') {
+        // Bind to the newly created account locally. An unrelated sign-in,
+        // even in a later tab, must not inherit the campaign.
+        if (campaign && accountId) storeCampaign({campaign, account: accountId, at: Date.now(), started: false});
+        pendingCampaign = null;
+        stopListening?.();
+      }
+    } else {
+      const record = readCampaign();
+      if (accountId && record?.account === accountId && !record.started) {
+        campaign = record.campaign;
+        storeCampaign({...record, started: true});
+      }
+    }
+    const details = name === 'trial_started'
+      ? (parameters.trial_type === 'cardless_14_day' ? {trial_type: 'cardless_14_day'} : {})
+      : (parameters.method === 'email' ? {method: 'email'} : {});
+    gtag('event', name, {...details, ...campaignParameters(campaign), user_data: {}});
   };
   // The account key stays on the device. Event payloads contain no business data.
   window.mmTrackFirstUse = (name, accountId) => {
@@ -79,7 +159,10 @@
     try {
       if (localStorage.getItem(key)) return;
       localStorage.setItem(key, '1');
-      gtag('event', name, {user_data: {}});
+      const record = name === 'first_recipe_saved' ? readCampaign() : null;
+      const campaign = record?.account === accountId && record.started ? record.campaign : null;
+      gtag('event', name, {...campaignParameters(campaign), user_data: {}});
+      if (campaign) localStorage.removeItem(campaignKey);
     } catch {}
   };
   function apply(value) {
@@ -87,8 +170,11 @@
     try { localStorage.setItem(consentKey, JSON.stringify({value, at:Date.now()})); } catch {}
     banner.hidden = true;
     controls.setAttribute('aria-expanded', 'false');
-    if (enabled) enable();
-    else {
+    if (enabled) {
+      enable();
+      requestCalculatorCampaign();
+    } else {
+      forgetCampaign();
       window[analyticsName] = true;
       clearCookies();
       // Stop previously loaded Google code on withdrawal.
@@ -110,7 +196,7 @@
     const title = document.createElement('strong');
     title.textContent = 'Optional app analytics';
     const paragraph = document.createElement('p');
-    paragraph.textContent = 'Help us measure signups, trial starts and the first recipe save and invoice import on this device. This is a separate choice from website analytics. We do not send email, account IDs, recipes, prices or invoice data to Google. Your app works without analytics. ';
+    paragraph.textContent = 'Help us measure signups, trial starts and the first recipe save and invoice import on this device. If you accept analytics on both sites, a known calculator campaign can be linked to signup, trial and first save in this browser. This is a separate choice from website analytics. We do not send email, account IDs, recipes, prices or invoice data to Google. Your app works without analytics. ';
     const policy = document.createElement('a');
     policy.href = './privacy.html';
     policy.textContent = 'Privacy information';
@@ -137,8 +223,19 @@
     const saved = choice();
     banner.hidden = saved !== null;
     enabled = saved === 'accepted';
-    if (enabled) enable();
-    else { window[analyticsName] = true; clearCookies(); }
+    if (enabled) {
+      enable();
+      readCampaign(); // Expire any previously consented campaign record.
+      requestCalculatorCampaign();
+    } else { forgetCampaign(); window[analyticsName] = true; clearCookies(); }
+    window.addEventListener('storage', event => {
+      if (event.key !== consentKey || choice() === 'accepted') return;
+      enabled = false;
+      forgetCampaign();
+      window[analyticsName] = true;
+      clearCookies();
+      if (loaded) location.reload();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
   else init();
