@@ -45,7 +45,27 @@ document.getElementById('addIngredient').addEventListener('click',()=>{
   if(nameInput){try{nameInput.focus({preventScroll:true})}catch{nameInput.focus()}}
   const status=document.getElementById('demoAddStatus');
   if(status)status.textContent='Ingredient added. Enter a name and pack details.';
-});document.getElementById('demoForm').addEventListener('submit',e=>e.preventDefault());['portions','sellPrice'].forEach(id=>document.getElementById(id).addEventListener('input',calculate));examples.forEach(addRow);
+});document.getElementById('demoForm').addEventListener('submit',e=>e.preventDefault());['portions','sellPrice'].forEach(id=>document.getElementById(id).addEventListener('input',calculate));
+// The public calculator alone can opt into fixed local example data. Query
+// values never supply ingredient text or numbers, and cannot reset a form.
+const burgerStatus=document.getElementById('burgerExampleStatus');
+const burgerParam=new URLSearchParams(location.search).getAll('example');
+const burgerFields=['recipeName','portions','sellPrice'].map(id=>document.getElementById(id));
+if(burgerStatus&&burgerParam.length===1&&burgerParam[0]==='burger'&&
+   burgerFields.every(field=>field.value===field.defaultValue)&&!rows.children.length){
+  ['Cheeseburger (example)','1','9.50'].forEach((val,index)=>{burgerFields[index].value=val;});
+  [
+    ['Burger patty','1','each','10','each','16.50'],
+    ['Burger bun','1','each','12','each','6.60'],
+    ['Cheese slice','1','each','20','each','6.00'],
+    ['Burger sauce','15','g','1','kg','10.00'],
+    ['Salad','20','g','1','kg','5.00'],
+    ['Cooking oil','10','ml','1','l','5.00']
+  ].forEach(addRow);
+  burgerStatus.hidden=false;
+}else{
+  examples.forEach(addRow);
+}
 // Preserve a user-controlled copy of demo inputs without transmitting supplier prices.
 const copyDemoButton=document.getElementById('copyDemoRecipe');
 if(copyDemoButton){copyDemoButton.addEventListener('click',async()=>{

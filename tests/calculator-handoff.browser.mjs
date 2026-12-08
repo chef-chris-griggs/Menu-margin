@@ -7,7 +7,10 @@ import {chromium,webkit} from 'playwright';
 const website='https://miseenprice.co.uk', app='https://app.miseenprice.co.uk';
 const draftKey='mep-calculator-draft-v1', account='calculator-test-account', email='chef@example.invalid';
 const mime={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
-for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromium,webkit])) for (const costOnly of [false,true]) {
+for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromium,webkit])) for (const scenario of ['priced','cost-only','burger']) {
+  const costOnly=scenario==='cost-only', burger=scenario==='burger';
+  const name=burger?'Cheeseburger (example)':'Soup for Friday';
+  const packPrice=burger?18.50:8, menuPrice=burger?9.50:costOnly?0:5;
   const browser=await engine.launch(engine===chromium && process.env.MEP_TEST_CHROMIUM ? {executablePath:process.env.MEP_TEST_CHROMIUM} : {});
   try {
     const errors=[];
@@ -85,7 +88,22 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       assert.ok(ctaBox.height>=44&&ctaBox.x>=0&&ctaBox.x+ctaBox.width<=390,
         'The primary action fits a phone-sized screen and has a comfortable tap target');
     }
-    await site.locator('#recipeName').fill('Soup for Friday');
+    if(burger){
+      await site.goto(website+'/free-recipe-costing-calculator?example=burger&example=burger#try-recipe');
+      assert.equal(await site.locator('#recipeName').inputValue(),'Roast tomato soup');
+      await site.goto(website+'/food-truck-menu-costing');
+      await site.getByRole('link',{name:'Try the burger example',exact:true}).click();
+      await site.locator('#burgerExampleStatus').waitFor();
+      assert.equal(await site.locator('#recipeName').inputValue(),name);
+      assert.equal(await site.locator('#portionCost').textContent(),'£2.80');
+      assert.equal(await site.locator('#gpPercent').textContent(),'70.5%');
+      await site.locator('.demo-ingredient').first().getByLabel('Pack price (£)',{exact:true}).fill('18.50');
+      assert.equal(await site.locator('#portionCost').textContent(),'£3.00');
+      assert.equal(await site.locator('#gpPercent').textContent(),'68.4%');
+      assert.equal(await site.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    }else{
+      await site.locator('#recipeName').fill(name);
+    }
     if(costOnly){
       await site.locator('#sellPrice').fill('');
       assert.equal(await site.locator('#portionCost').textContent(),'£0.52');
@@ -95,12 +113,12 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     }
     await site.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
     await site.getByRole('button',{name:'Copy my recipe details'}).click();
-    assert.match(await site.locator('#recipeCopyText').inputValue(),costOnly?/Soup for Friday[\s\S]*Selling price per portion ex VAT: Not entered/:/Soup for Friday/);
+    assert.match(await site.locator('#recipeCopyText').inputValue(),costOnly?/Soup for Friday[\s\S]*Selling price per portion ex VAT: Not entered/:burger?/Cheeseburger \(example\)/:/Soup for Friday/);
     const pending=context.waitForEvent('page');
     await site.locator('#carryDish').click();
     const signup=await pending;
     await site.getByText(/Your dish is in the app tab/).waitFor();
-    assert.ok(!signup.url().includes('Soup'));
+    assert.ok(!signup.url().includes('Soup')&&!signup.url().includes('burger'));
     await signup.reload();
     const source=signup.locator('#mmSignupSourceField');
     assert.equal(await source.evaluate(el=>el.open),false,'The optional question stays collapsed on the trial entry page');
@@ -168,23 +186,23 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await confirmed.locator('#firstUseGuide').waitFor();
     if(!costOnly)await confirmed.waitForFunction(()=>document.getElementById('firstUseNextAction').textContent==='Save recipe');
     assert.equal(await confirmed.locator('#firstUseSample').isHidden(),true,'The example stays out of the way while reviewing the real dish');
-    assert.equal(await confirmed.locator('#recipeName').inputValue(),'Soup for Friday');
-    assert.equal(Number(await confirmed.locator('#sellingPrice').inputValue()),costOnly?0:5);
+    assert.equal(await confirmed.locator('#recipeName').inputValue(),name);
+    assert.equal(Number(await confirmed.locator('#sellingPrice').inputValue()),menuPrice);
     assert.equal(await confirmed.evaluate(()=>__writes.filter(row=>row.table==='recipes').length),0,'Loading a recipe never saves it automatically');
-    assert.equal(await confirmed.locator('#ingredients tr').count(),3);
-    assert.equal(await confirmed.locator('#ingredients .price').first().inputValue(),'8');
+    assert.equal(await confirmed.locator('#ingredients tr').count(),burger?6:3);
+    assert.equal(await confirmed.locator('#ingredients .price').first().inputValue(),String(packPrice));
     assert.equal(await confirmed.evaluate(()=>recipeData().ingredients[0].priceLinkMode),'manual');
     assert.equal(await confirmed.locator('#calculatorDraftPanel').isHidden(),true);
     assert.equal(await confirmed.evaluate(k=>localStorage.getItem(k),draftKey+'::user:'+account),null);
     await confirmed.locator(costOnly?'#saveRecipe':'#firstUseNextAction').click();
-    await confirmed.waitForFunction(()=>__writes.some(row=>row.table==='recipes' && row.name==='Soup for Friday'));
+    await confirmed.waitForFunction(n=>__writes.some(row=>row.table==='recipes' && row.name===n),name);
     const saved=await confirmed.evaluate(()=>__writes.find(row=>row.table==='recipes'));
     assert.equal(saved.user_id,account);
-    assert.equal(saved.recipe_data.ingredients[0].price,8);
-    assert.equal(saved.recipe_data.sellingPrice,costOnly?0:5);
+    assert.equal(saved.recipe_data.ingredients[0].price,packPrice);
+    assert.equal(saved.recipe_data.sellingPrice,menuPrice);
     assert.deepEqual(await confirmed.evaluate(()=>__testAnalytics),['trial_started',['first_recipe_saved',account]]);
     assert.deepEqual(errors,[]);
-    console.log(engine.name()+': '+(costOnly?'cost-only calculator, confirmation in a different browser, return and sign in':'priced calculator, confirmation in a new tab')+', trial activation and explicit first recipe save passed');
+    console.log(engine.name()+': '+(burger?'editable burger preset and changed pack price':costOnly?'cost-only calculator, confirmation in a different browser, return and sign in':'priced calculator, confirmation in a new tab')+', trial activation and explicit first recipe save passed');
   } finally {await browser.close();}
 }
 
