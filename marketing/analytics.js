@@ -41,6 +41,7 @@
     ['facebook/organic_social/uk_catering_pack_cost', 'facebook_catering_pack'],
     ['facebook/organic_social/uk_chefs_usable_yield', 'facebook_chefs_yield'],
     ['costing_worksheet/referral/chicken_wrap_exercise', 'worksheet_chicken_wrap'],
+    ['school_food_people/referral/school_chef_costing_2027', 'school_chef_costing'],
     ['buoy_events/referral/new_trader_costing', 'buoy_trader_costing'],
     ['great_british_food_festival/referral/trader_resource', 'food_festival_traders'],
     ['direct_outreach/email/one_dish_december', 'outreach_one_dish']
@@ -168,8 +169,7 @@
         // valid user-edited calculation rather than the initial example.
         queueMicrotask(() => {
           if (!allowed || sawValidCalculatorResult ||
-              document.getElementById('demoError')?.textContent ||
-              !document.getElementById('gpPercent')?.textContent?.includes('%')) return;
+              !document.getElementById('portionCost')?.hasAttribute('data-valid-cost')) return;
           sawValidCalculatorResult = true;
           event('calculator_result_viewed', {calculator: 'one_recipe'});
         });
