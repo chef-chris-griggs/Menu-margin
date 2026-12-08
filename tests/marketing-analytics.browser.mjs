@@ -49,6 +49,8 @@ async function run(engine, width) {
     await page.reload({waitUntil:'networkidle'});
     check(external.length === 0, 'Rejected choice survives reload without Google requests');
     check(await page.getByRole('region', {name:'Analytics cookies'}).isHidden(), 'Rejected choice does not prompt on every page');
+    await page.locator('#sellPrice').fill('');
+    check(!(await page.evaluate(() => window.dataLayer)), 'Rejected consent emits no cost-only result event');
     await page.locator('#addIngredient').click();
     check(await page.locator('.demo-ingredient').count() === 4, 'Calculator works when analytics rejected');
     // Remove the newly added, intentionally blank ingredient before checking
@@ -64,7 +66,12 @@ async function run(engine, width) {
     check(consent[1][2].analytics_storage === 'granted' && consent[1][2].ad_storage === 'denied', 'Analytics-only consent, ads denied');
     const acceptedLocation = consent.find(a => a[0] === 'set' && a[1]?.page_location)[1].page_location;
     check(acceptedLocation === origin + '/?googsrc=ai-uk', 'Consent retains the exact Google UK AI marker but not private query/hash data');
+    const resultEvents = () => page.evaluate(() => window.dataLayer.filter(e => e[0] === 'event' && e[1] === 'calculator_result_viewed').map(e => Array.from(e)));
+    check((await resultEvents()).length === 0, 'An untouched example and pre-consent edits do not count');
+    await page.locator('#portions').fill('0');
+    check((await resultEvents()).length === 0, 'An invalid edit does not count');
     await page.locator('#sellPrice').fill('11');
+    await page.locator('#portions').fill('10');
     await page.locator('#sellPrice').fill('12');
     const events = await page.evaluate(() => window.dataLayer.filter(a => a[0] === 'event').map(a => Array.from(a)));
     check(events.filter(e => e[1] === 'calculator_interaction').length === 1, 'One interaction event; default example is not use');
@@ -97,7 +104,21 @@ async function run(engine, width) {
     check(await page.getByRole('region', {name:'Analytics cookies'}).isVisible() && external.length === 1, 'Expired acceptance requires a new choice');
     const size = await page.evaluate(() => ({scroll:document.documentElement.scrollWidth, width:innerWidth}));
     check(size.scroll <= size.width + 2, 'Consent UI fits mobile/desktop');
-    // On a second opted-in page load, ensure other values and duplicate input
+    await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'accepted',at:Date.now()})), key);
+    await page.goto(origin + '/free-recipe-costing-calculator?example=burger', {waitUntil:'networkidle'});
+    check((await resultEvents()).length === 0, 'An untouched burger preset does not count');
+    await page.locator('#sellPrice').fill('');
+    check((await resultEvents()).length === 1 && (await page.locator('#gpPercent').textContent()) === '—', 'A valid cost-only edit counts even without GP');
+    await page.locator('#portions').fill('2');
+    check((await resultEvents()).length === 1, 'Subsequent cost-only edits do not double count');
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('#portions').fill('0');
+    await page.locator('#sellPrice').fill('');
+    for (const input of await page.getByLabel('Pack price (£)', {exact:true}).all()) await input.fill('0');
+    check((await resultEvents()).length === 0, 'Invalid cost-only edits do not count');
+    await page.locator('#portions').fill('1');
+    check((await resultEvents()).length === 1 && (await page.locator('#portionCost').textContent()) === '£0.00', 'A valid zero portion cost counts');
+    // On a new opted-in page load, ensure other values and duplicate input
     // never become GA4 page location parameters.
     await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'accepted',at:Date.now()})), key);
     for (const search of ['googsrc=private-token', 'googsrc=AI-UK', 'googsrc=ai-uk&googsrc=private-token']) {

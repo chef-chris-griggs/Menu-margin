@@ -7,7 +7,7 @@
   const website = 'https://miseenprice.co.uk';
   const campaignLabels = new Set([
     'facebook_same_dish', 'facebook_catering_pack', 'facebook_chefs_yield',
-    'worksheet_chicken_wrap', 'buoy_trader_costing', 'food_festival_traders', 'outreach_one_dish'
+    'worksheet_chicken_wrap', 'school_chef_costing', 'buoy_trader_costing', 'food_festival_traders', 'outreach_one_dish'
   ]);
   const retention = 180 * 86400000;
   const campaignLifetime = 86400000;

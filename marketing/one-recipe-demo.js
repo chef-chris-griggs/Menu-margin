@@ -26,7 +26,9 @@ function calculate(){
   const portion=total/portions,gp=sell-portion;
   document.getElementById('demoError').textContent=error;
   document.getElementById('batchCost').textContent=error?'—':money(total);
-  document.getElementById('portionCost').textContent=error?'—':money(portion);
+  const portionResult=document.getElementById('portionCost');
+  portionResult.textContent=error?'—':money(portion);
+  portionResult.toggleAttribute('data-valid-cost',!error && Number.isFinite(portion));
   document.getElementById('gpValue').textContent=error||!hasPrice?'—':money(gp);
   document.getElementById('gpPercent').textContent=error||!hasPrice?'—':(gp/sell*100).toFixed(1)+'%';
   const foodCostPercent=document.getElementById('foodCostPercent');

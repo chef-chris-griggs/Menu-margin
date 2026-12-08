@@ -7,7 +7,7 @@ import {chromium,webkit} from 'playwright';
 const website='https://miseenprice.co.uk', app='https://app.miseenprice.co.uk';
 const alternateWebsite='https://www.miseenprice.co.uk';
 const campaignKey='mep-calculator-campaign-v1';
-const taggedPath='/free-recipe-costing-calculator?utm_source=costing_worksheet&utm_medium=referral&utm_campaign=chicken_wrap_exercise&utm_content=ignore_me';
+const taggedPath='/free-recipe-costing-calculator?utm_source=school_food_people&utm_medium=referral&utm_campaign=school_chef_costing_2027&utm_content=ignore_me';
 const events = page => page.evaluate(() => (window.dataLayer || []).map(a=>Array.from(a)).filter(a=>a[0]==='event'));
 const draftKey='mep-calculator-draft-v1', account='calculator-test-account', email='chef@example.invalid';
 const mime={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
@@ -75,8 +75,8 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     }
     await site.getByRole('button',{name:costOnly?'Reject analytics':'Accept analytics'}).click();
     if (!costOnly) {
-      assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),'worksheet_chicken_wrap');
-      await site.evaluate(()=>history.replaceState(null,'',location.href+'&utm_source=costing_worksheet'));
+      assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),'school_chef_costing');
+      await site.evaluate(()=>history.replaceState(null,'',location.href+'&utm_source=school_food_people'));
       assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'Repeated tags are not attributable');
       await site.evaluate(path=>history.replaceState(null,'',path),taggedPath);
       assert.equal(await site.evaluate(()=>{
@@ -132,7 +132,7 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmSignUp').click();
     await signup.getByText(/review the calculator dish/).waitFor();
     assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
-    const expectedCampaign=costOnly?undefined:'worksheet_chicken_wrap';
+    const expectedCampaign=costOnly?undefined:'school_chef_costing';
     const signupEvents=await events(signup);
     assert.deepEqual(signupEvents.map(e=>e[1]),['signup_start','signup_start','sign_up']);
     assert.equal(signupEvents[2][2].trial_campaign,expectedCampaign);
