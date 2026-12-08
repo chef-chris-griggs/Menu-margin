@@ -29,6 +29,8 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    "@id": "https://miseenprice.co.uk/#software",
+    "publisher": {"@id": "https://miseenprice.co.uk/#organisation"},
     "name": "Mise en Price",
     "url": "https://miseenprice.co.uk/",
     "applicationCategory": "BusinessApplication",
@@ -56,7 +58,7 @@
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:image:alt" content="Mise en Price logo with a chef hat, recipe, invoice and calculator">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "description": "Recipe costing and supplier price software for UK chefs and caterers.", "name": "Mise en Price", "url": "https://miseenprice.co.uk/", "logo": "https://miseenprice.co.uk/mise-en-price.jpg"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","description":"Recipe costing and supplier price software for UK chefs and caterers.","name":"Mise en Price","url":"https://miseenprice.co.uk/","logo":"https://miseenprice.co.uk/mise-en-price.jpg","@id":"https://miseenprice.co.uk/#organisation","founder":{"@id":"https://miseenprice.co.uk/#founder"}},{"@type":"Person","@id":"https://miseenprice.co.uk/#founder","name":"Chris Griggs","url":"https://miseenprice.co.uk/#founder","jobTitle":"Chef and founder","worksFor":{"@id":"https://miseenprice.co.uk/#organisation"},"sameAs":["https://www.thestaffcanteen.com/users/Chris-Griggs/6aedad91265198d995046cc2"]}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -105,6 +107,7 @@
         <div class="mep-proof-copy">
           <p class="eyebrow">BUILT FOR REAL KITCHENS</p>
           <h2 id="proof-title">Built by a working chef</h2>
+      <h3 id="founder">Chris Griggs, founder of Mise en Price</h3>
           <p>Chris Griggs, a working chef in Norfolk, built Mise en Price after costing recipes with spreadsheets and supplier invoices.</p>
           <p>Try a dish in the free calculator below. In the full app, scan a printed recipe, check the extracted ingredients and match them to your supplier price book before saving.</p>
           <p>Read founder Chris Griggs’s practical <a href="https://www.thestaffcanteen.com/post/recipe-scanner-1794766538">recipe-scanning and costing article on The Staff Canteen</a>. This is a contributor article written by our founder, not an independent review.</p>
