@@ -63,6 +63,7 @@
   <div class="brand auth-brand official-brand"><img class="official-logo" src="./icons/miseenprice-logo.jpg" width="1254" height="1254" alt="Mise en Price — recipe costing, menu pricing and gross profit" fetchpriority="high" decoding="async"></div>
   <h1 id="mmAuthTitle">Cost recipes. Price your menu.</h1>
   <p>Work out cost per portion and gross profit from your supplier pack prices.</p>
+  <div id="mmAuthMessage" role="status" aria-live="polite" aria-atomic="true">Connecting to your account…</div>
   <form id="mmAuthForm">
     <div id="mmTrialEntry" class="mm-trial-entry" hidden>
       <button type="button" id="mmChooseTrial" aria-describedby="mmTrialOffer">Start free trial</button>
@@ -100,7 +101,6 @@
     <div class="mm-actions"><button type="submit" id="mmUpdatePassword">Update password</button><button type="button" id="mmFinishRecoverySignOut" hidden>Finish sign out</button><button type="button" class="secondary" id="mmCancelPasswordRecovery">Cancel</button></div>
   </form>
   <p class="customer-links">By creating an account, you agree to the <a href="./terms.html">terms</a>. Read our <a href="./privacy.html">privacy information</a> and <a href="./help.html">contact support</a>.</p>
-  <div id="mmAuthMessage" role="status" aria-live="polite">Connecting to your account…</div>
   <button type="button" id="mmRetryStartup" class="secondary" hidden>Retry opening Mise en Price</button>
 </section>
 
@@ -464,7 +464,7 @@
 <script src="./js/auth-recovery.js?v=2.1.2"></script>
 <script src="./js/app-analytics.js?v=5-school-costing"></script>
 <script src="./js/calculator-draft.js?v=3-optional-price"></script>
-<script src="./js/auth.js?v=2.1.13-trial-campaign"></script>
+<script src="./js/auth.js?v=2.1.14-confirmation"></script>
 <script src="./js/recipe.js?v=2.2.3-first-save"></script>
 <script src="./js/pricebook.js?v=2.2.0-menu-share"></script>
 <script src="./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf"></script>

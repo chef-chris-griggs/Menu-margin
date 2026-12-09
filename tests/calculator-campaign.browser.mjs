@@ -123,14 +123,14 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmEmail').fill('existing@example.invalid');
     await signup.locator('#mmPassword').fill('test-password');
     await signup.locator('#mmSignUp').click();
-    await signup.getByText(/Account created\. Check your email/).waitFor();
+    await signup.getByText(/Check your inbox for the Mise en Price confirmation link/).waitFor();
     assert.equal(await signup.evaluate(k=>localStorage.getItem(k+'::user:obfuscated'),draftKey),null);
     assert.equal(await signup.evaluate(()=>Object.hasOwn(__signupOptions[0],'data')),false,'Signup can skip attribution');
     await source.locator('summary').click();
     await signup.locator('#mmSignupSource').selectOption({label:'Search engine'});
     await signup.locator('#mmEmail').fill(email);
     await signup.locator('#mmSignUp').click();
-    await signup.getByText(/review the calculator dish/).waitFor();
+    await signup.getByText(/review your dish/).waitFor();
     assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
     const expectedCampaign=costOnly?undefined:'school_chef_costing';
     const signupEvents=await events(signup);
