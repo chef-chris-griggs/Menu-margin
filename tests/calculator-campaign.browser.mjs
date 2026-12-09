@@ -130,7 +130,7 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmSignupSource').selectOption({label:'Search engine'});
     await signup.locator('#mmEmail').fill(email);
     await signup.locator('#mmSignUp').click();
-    await signup.getByText(/review the calculator dish/).waitFor();
+    await signup.getByText(/review your dish/).waitFor();
     assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
     const expectedCampaign=costOnly?undefined:'school_chef_costing';
     const signupEvents=await events(signup);
