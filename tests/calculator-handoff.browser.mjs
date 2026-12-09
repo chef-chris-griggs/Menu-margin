@@ -114,8 +114,35 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await site.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
     await site.getByRole('button',{name:'Copy my recipe details'}).click();
     assert.match(await site.locator('#recipeCopyText').inputValue(),costOnly?/Soup for Friday[\s\S]*Selling price per portion ex VAT: Not entered/:burger?/Cheeseburger \(example\)/:/Soup for Friday/);
+    // Hold the app's handoff script until we verify the calculator keeps the dish
+    // pending. Releasing the request models a slow first load on mobile.
+    let releaseStartup, markStartupHeld;
+    const startupGate = new Promise(resolve => { releaseStartup = resolve; });
+    const startupHeld = new Promise(resolve => { markStartupHeld = resolve; });
+    if (burger) {
+      await context.route(app + '/js/calculator-draft.js*', async route => {
+        markStartupHeld();
+        await startupGate;
+        await route.fallback();
+      }, {times:1});
+    }
     const pending=context.waitForEvent('page');
     await site.locator('#carryDish').click();
+    if (burger) {
+      try {
+        await Promise.race([
+          startupHeld,
+          new Promise((_, reject) => {
+            const timer = setTimeout(() => reject(new Error('App handoff script did not load')), 10000);
+            timer.unref();
+          })
+        ]);
+        await site.getByText('Keep this calculator open until the app receives your dish.').waitFor();
+        assert.equal(await site.locator('#portionCost').textContent(), '£3.00');
+      } finally {
+        releaseStartup();
+      }
+    }
     const signup=await pending;
     await site.getByText(/Your dish is in the app tab/).waitFor();
     assert.ok(!signup.url().includes('Soup')&&!signup.url().includes('burger'));
