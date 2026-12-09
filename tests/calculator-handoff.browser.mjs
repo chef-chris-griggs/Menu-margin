@@ -117,7 +117,9 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     const pending=context.waitForEvent('page');
     await site.locator('#carryDish').click();
     const signup=await pending;
-    await site.getByText(/Your dish is in the app tab/).waitFor();
+    const handoff=site.getByText(/Your dish is in the app tab/);
+    await handoff.waitFor();
+    assert.match(await handoff.textContent(), /opens in another browser, come back to the app tab and sign in/);
     assert.ok(!signup.url().includes('Soup')&&!signup.url().includes('burger'));
     await signup.reload();
     const source=signup.locator('#mmSignupSourceField');
@@ -128,7 +130,11 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmEmail').fill('existing@example.invalid');
     await signup.locator('#mmPassword').fill('test-password');
     await signup.locator('#mmSignUp').click();
-    await signup.getByText(/Account created\. Check your email/).waitFor();
+    const notice=signup.getByRole('status').filter({hasText:'Check your inbox for the Mise en Price confirmation link'});
+    await notice.waitFor();
+    assert.match(await notice.textContent(),/Spam or Junk.*After confirming, return here and sign in.*start your free trial/);
+    const noticeBox=await notice.boundingBox();
+    assert.ok(noticeBox&&noticeBox.y+noticeBox.height<submitBox.y,'Confirmation guidance sits above the form on a phone');
     assert.equal(await signup.evaluate(k=>localStorage.getItem(k+'::user:obfuscated'),draftKey),null);
     assert.equal(await signup.evaluate(()=>Object.hasOwn(__signupOptions[0],'data')),false,'Signup can skip attribution');
     await source.locator('summary').click();
@@ -136,8 +142,8 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmEmail').fill(email);
     await signup.locator('#mmSignUp').click();
     const instruction=signup.locator('#mmAuthMessage');
-    await instruction.filter({hasText:/If it opens in a different browser, return to this browser and sign in with the same email and password/}).waitFor();
-    assert.match(await instruction.textContent(),/up to 24 hours/);
+    await instruction.filter({hasText:/If the link opens in a different browser, come back to this browser and sign in with the same email and password/}).waitFor();
+    assert.match(await instruction.textContent(),/Spam or Junk.*Start your trial here to review your dish.*up to 24 hours/);
     assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
     assert.equal(await signup.evaluate(k=>sessionStorage.getItem(k),draftKey),null);
     // The original app tab is gone, as it can be when returning from Mail.

@@ -638,9 +638,11 @@ async function mmCreateAccount(){
    if(created)window.mmAnalyticsTrack?.('sign_up', {method:'email'}, data.user.id);
    if(!data.session){
     const dishKept = created && window.mmKeepCalculatorDraftForConfirmation?.(data.user.id);
+    // Keep the fallback wording neutral when signup does not return a new identity.
+    const checkInbox = 'Check your inbox for the Mise en Price confirmation link. If you can’t find it, check Spam or Junk.';
     mmAuthMessage(dishKept
-      ? 'Open the link in your email to confirm your account. If it opens in a different browser, return to this browser and sign in with the same email and password. Start your trial here to review the calculator dish. This browser keeps the draft for up to 24 hours.'
-      : 'Account created. Check your email for the confirmation link, then return here and sign in.');
+      ? checkInbox + ' If the link opens in a different browser, come back to this browser and sign in with the same email and password. Start your trial here to review your dish. This browser keeps it for up to 24 hours.'
+      : checkInbox + ' After confirming, return here and sign in. Then you can start your free trial.');
    }
   }
 }

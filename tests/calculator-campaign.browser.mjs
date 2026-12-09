@@ -123,7 +123,7 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmEmail').fill('existing@example.invalid');
     await signup.locator('#mmPassword').fill('test-password');
     await signup.locator('#mmSignUp').click();
-    await signup.getByText(/Account created\. Check your email/).waitFor();
+    await signup.getByText(/Check your inbox for the Mise en Price confirmation link/).waitFor();
     assert.equal(await signup.evaluate(k=>localStorage.getItem(k+'::user:obfuscated'),draftKey),null);
     assert.equal(await signup.evaluate(()=>Object.hasOwn(__signupOptions[0],'data')),false,'Signup can skip attribution');
     await source.locator('summary').click();
