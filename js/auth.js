@@ -582,14 +582,87 @@ async function mmManageBilling(button=document.getElementById('mmManageBilling')
   catch(error){console.error(error);message.textContent='Could not open billing settings. If this is your first visit, start the free trial first.';button.disabled=false;}
 }
 
+// A confirmation resend is an explicit action for the unchanged address in
+// the current form. Keep the address in memory only; persist just the tab timer.
+const MM_CONFIRM_RESEND_MS=60000;
+const MM_CONFIRM_RESEND_KEY='menumargin-confirmation-resend-until';
+const mmConfirmButton=document.getElementById('mmResendConfirmation');
+const mmConfirmStatus=document.getElementById('mmResendConfirmationStatus');
+const mmConfirmEmail=document.getElementById('mmEmail');
+let mmConfirmPending='',mmConfirmUntil=0,mmConfirmSending=false,mmConfirmTimer=0,mmConfirmAttempt=0;
+try{
+ const until=Number(sessionStorage.getItem(MM_CONFIRM_RESEND_KEY)),now=Date.now();
+ if(Number.isFinite(until)&&until>now&&until<=now+MM_CONFIRM_RESEND_MS)mmConfirmUntil=until;
+}catch{}
+function mmConfirmCurrentEmail(){
+ return mmConfirmEmail?.validity.valid ? mmConfirmEmail.value.trim() : '';
+}
+function mmRenderConfirmationResend(){
+ if(!mmConfirmButton||!mmConfirmStatus)return;
+ clearTimeout(mmConfirmTimer);
+ const eligible=Boolean(mmConfirmPending&&mmConfirmCurrentEmail()===mmConfirmPending&&typeof mmSupabase?.auth?.resend==='function');
+ const seconds=Math.max(0,Math.ceil((mmConfirmUntil-Date.now())/1000));
+ mmConfirmButton.hidden=!eligible;
+ mmConfirmButton.disabled=!eligible||mmConfirmSending||seconds>0;
+ const label=mmConfirmSending?'Requesting email…':'Resend confirmation email';
+ if(mmConfirmButton.textContent!==label)mmConfirmButton.textContent=label;
+ if(eligible&&seconds>0)mmConfirmTimer=setTimeout(mmRenderConfirmationResend,1000);
+}
+function mmConfirmationStatus(message){
+ if(!mmConfirmStatus)return;
+ mmConfirmStatus.hidden=!message;
+ mmConfirmStatus.textContent=message;
+}
+function mmClearConfirmationResend(){
+ mmConfirmPending='';
+ mmConfirmAttempt++;
+ mmConfirmationStatus('');
+ mmRenderConfirmationResend();
+ return mmConfirmAttempt;
+}
+function mmOfferConfirmationResend(email,attempt){
+ if(attempt!==mmConfirmAttempt||!email||mmConfirmCurrentEmail()!==email)return;
+ mmConfirmPending=email;
+ if(Date.now()<mmConfirmUntil)mmConfirmationStatus('Please wait a minute between resend requests.');
+ mmRenderConfirmationResend();
+}
+mmConfirmEmail?.addEventListener('input',mmClearConfirmationResend);
+mmConfirmButton?.addEventListener('click',async()=>{
+ const email=mmConfirmCurrentEmail(),attempt=mmConfirmAttempt;
+ if(!email||email!==mmConfirmPending||mmConfirmSending||Date.now()<mmConfirmUntil||typeof mmSupabase?.auth?.resend!=='function')return;
+ mmConfirmSending=true;
+ mmConfirmUntil=Date.now()+MM_CONFIRM_RESEND_MS;
+ try{sessionStorage.setItem(MM_CONFIRM_RESEND_KEY,String(mmConfirmUntil));}catch{}
+ mmConfirmationStatus('Requesting a confirmation email…');
+ mmRenderConfirmationResend();
+ const generic='If this address needs confirmation, look for a new Mise en Price email. Check Spam or Junk as well.';
+ try{
+  const {error}=await mmSupabase.auth.resend({type:'signup',email,options:{emailRedirectTo:MM_AUTH_REDIRECT_URL}});
+  if(attempt!==mmConfirmAttempt)return;
+  const limited=error?.status===429||['over_email_send_rate_limit','over_request_rate_limit'].includes(error?.code);
+  mmConfirmationStatus(limited?'Too many email requests right now. Wait before trying again.':generic);
+ }catch{
+  if(attempt===mmConfirmAttempt)mmConfirmationStatus('Could not request a confirmation email. Check your connection and try again later.');
+ }finally{
+  mmConfirmSending=false;
+  mmRenderConfirmationResend();
+ }
+});
 document.getElementById('mmAuthForm').addEventListener('submit',async event=>{
   event.preventDefault();
   if(event.submitter?.id==='mmSignUp'){
     await mmCreateAccount();
     return;
   }
+  const attempt=mmClearConfirmationResend();
   if(mmRecoveryMode==='error'){mmRecoveryMode='none';mmRecoveryClearUrl();}const email=document.getElementById('mmEmail').value.trim(),password=document.getElementById('mmPassword').value;
-  mmAuthMessage('Signing in…');const {error}=await mmSupabase.auth.signInWithPassword({email,password});if(error)mmAuthMessage(error.message);
+  mmAuthMessage('Signing in…');const {error}=await mmSupabase.auth.signInWithPassword({email,password});
+  if(error){
+   if(error.code==='email_not_confirmed'){
+    mmAuthMessage('Check your inbox for the Mise en Price confirmation link before signing in. Check Spam or Junk if needed.');
+    mmOfferConfirmationResend(email,attempt);
+   }else mmAuthMessage(error.message);
+  }
 });
 // Both the app entry and marketing links use the same signup form.
 const signupButton=document.getElementById('mmSignUp');
@@ -620,6 +693,7 @@ if(new URLSearchParams(window.location.search).get('intent')==='trial'){
  chooseTrial.addEventListener('click',()=>mmShowTrialSignup(true));
 }
 async function mmCreateAccount(){
+  const attempt=mmClearConfirmationResend();
   const email=document.getElementById('mmEmail').value.trim(),password=document.getElementById('mmPassword').value;
   if(!email||password.length<8){mmAuthMessage('Enter your email and a password of at least 8 characters first.');return;}
   // Funnel event is an attempt, not a completed signup. No email or password
@@ -643,6 +717,8 @@ async function mmCreateAccount(){
     mmAuthMessage(dishKept
       ? checkInbox + ' If the link opens in a different browser, come back to this browser and sign in with the same email and password. Start your trial here to review your dish. This browser keeps it for up to 24 hours.'
       : checkInbox + ' After confirming, return here and sign in. Then you can start your free trial.');
+    // Offer the same generic control for obfuscated and new signup responses.
+    mmOfferConfirmationResend(email,attempt);
    }
   }
 }
