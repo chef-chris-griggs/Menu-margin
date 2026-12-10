@@ -34,16 +34,22 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
         const user={id:account,email,identities:[{id:'identity-one'}]};
         window.__writes=[];
         window.__signupOptions=[];
+        window.__confirmationResends=[];
         window.__testClient={
           auth:{
             getSession:async()=>({data:{session:isConfirmation?{user}:null}}),
             onAuthStateChange(callback){authListeners.push(callback);},
             async signInWithPassword({email:address,password}){
-              if(address!==email || password!=='test-password' || !window.__testEmailConfirmed){
-                return {error:{message:'Unconfirmed account or incorrect credentials'}};
+              if(address!==email || password!=='test-password'){
+                return {error:{code:'invalid_credentials',message:'Invalid login credentials'}};
               }
+              if(!window.__testEmailConfirmed)return {error:{code:'email_not_confirmed',message:'Email not confirmed'}};
               authListeners.forEach(callback=>callback('SIGNED_IN',{user}));
               return {error:null};
+            },
+            resend(request){
+              window.__confirmationResends.push(request);
+              return new Promise(resolve=>{window.__finishConfirmationResend=error=>resolve({error});});
             },
             signUp:async({email:address,options})=>{
               window.__signupOptions.push(options);
@@ -73,6 +79,52 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       return context;
     }
     const context=await createPhoneContext();
+    if(scenario==='priced'){
+      const phone=await context.newPage();
+      await phone.goto(app+'/?intent=trial');
+      const field=phone.locator('#mmEmail'),password=phone.locator('#mmPassword');
+      const resend=phone.getByRole('button',{name:'Resend confirmation email'});
+      const resendStatus=phone.locator('#mmResendConfirmationStatus');
+      assert.equal(await resend.isHidden(),true);
+      await field.fill(email);await password.fill('unmatched-password');
+      await phone.locator('#mmSignIn').click();
+      await phone.getByText('Invalid login credentials',{exact:true}).waitFor();
+      assert.equal(await resend.isHidden(),true,'Invalid sign-in does not arm a resend');
+      await field.fill('existing@example.invalid');await password.fill('test-password');
+      await phone.locator('#mmSignUp').click();
+      await resend.waitFor();
+      assert.deepEqual(await phone.evaluate(()=>__confirmationResends),[],'Pending signup never automatically resends');
+      await field.fill(email);
+      assert.equal(await resend.isHidden(),true,'Editing the address revokes the prior offer');
+      await phone.locator('#mmSignIn').click();
+      await resend.waitFor();
+      assert.deepEqual(await phone.evaluate(()=>__confirmationResends),[],'An email_not_confirmed error never automatically resends');
+      await resend.click();
+      assert.equal(await phone.getByRole('button',{name:'Requesting email…'}).isDisabled(),true);
+      await phone.locator('#mmResendConfirmation').evaluate(button=>button.dispatchEvent(new MouseEvent('click')));
+      assert.deepEqual(await phone.evaluate(()=>__confirmationResends),[{type:'signup',email,options:{emailRedirectTo:app+'/'}}]);
+      await phone.evaluate(()=>__finishConfirmationResend({code:'user_not_found',message:'Account detail must not be shown'}));
+      await resendStatus.getByText(/If this address needs confirmation/).waitFor();
+      assert.equal(await resend.isDisabled(),true);
+      let timer=await phone.evaluate(()=>sessionStorage.getItem('menumargin-confirmation-resend-until'));
+      assert.match(timer,/^\d+$/,'Only a numerical cooldown is persisted');
+      await phone.reload();
+      await field.fill(email);await password.fill('test-password');
+      await phone.locator('#mmSignIn').click();
+      await resend.waitFor();
+      assert.equal(await resend.isDisabled(),true,'Cooldown survives reload in the same tab');
+      assert.deepEqual(await phone.evaluate(()=>__confirmationResends),[]);
+      assert.equal(await phone.evaluate(()=>sessionStorage.getItem('menumargin-confirmation-resend-until')),timer);
+      await phone.evaluate(()=>{const getNow=Date.now;Date.now=()=>getNow()+61000;});
+      await phone.waitForFunction(()=>!document.getElementById('mmResendConfirmation').disabled);
+      await resend.click();
+      await phone.evaluate(()=>__finishConfirmationResend({code:'over_email_send_rate_limit',status:429,message:'Provider detail'}));
+      await resendStatus.getByText(/Too many email requests right now/).waitFor();
+      assert.equal(await resend.isDisabled(),true);
+      assert.equal(await phone.evaluate(()=>__writes.length),0);
+      assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await phone.close();
+    }
     const site=await context.newPage();
     for (const path of ['/', '/one-recipe-demo', '/free-recipe-costing-calculator']) {
       await site.goto(website+path);
