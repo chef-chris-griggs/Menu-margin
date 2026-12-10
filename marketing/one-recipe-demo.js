@@ -50,21 +50,34 @@ document.getElementById('addIngredient').addEventListener('click',()=>{
 });document.getElementById('demoForm').addEventListener('submit',e=>e.preventDefault());['portions','sellPrice'].forEach(id=>document.getElementById(id).addEventListener('input',calculate));
 // The public calculator alone can opt into fixed local example data. Query
 // values never supply ingredient text or numbers, and cannot reset a form.
-const burgerStatus=document.getElementById('burgerExampleStatus');
-const burgerParam=new URLSearchParams(location.search).getAll('example');
-const burgerFields=['recipeName','portions','sellPrice'].map(id=>document.getElementById(id));
-if(burgerStatus&&burgerParam.length===1&&burgerParam[0]==='burger'&&
-   burgerFields.every(field=>field.value===field.defaultValue)&&!rows.children.length){
-  ['Cheeseburger (example)','1','9.50'].forEach((val,index)=>{burgerFields[index].value=val;});
-  [
-    ['Burger patty','1','each','10','each','16.50'],
-    ['Burger bun','1','each','12','each','6.60'],
-    ['Cheese slice','1','each','20','each','6.00'],
-    ['Burger sauce','15','g','1','kg','10.00'],
-    ['Salad','20','g','1','kg','5.00'],
-    ['Cooking oil','10','ml','1','l','5.00']
-  ].forEach(addRow);
-  burgerStatus.hidden=false;
+const presetParam=new URLSearchParams(location.search).getAll('example');
+const presetFields=['recipeName','portions','sellPrice'].map(id=>document.getElementById(id));
+const presets=new Map([
+  ['burger',{
+    statusId:'burgerExampleStatus', fields:['Cheeseburger (example)','1','9.50'], ingredients:[
+      ['Burger patty','1','each','10','each','16.50'],
+      ['Burger bun','1','each','12','each','6.60'],
+      ['Cheese slice','1','each','20','each','6.00'],
+      ['Burger sauce','15','g','1','kg','10.00'],
+      ['Salad','20','g','1','kg','5.00'],
+      ['Cooking oil','10','ml','1','l','5.00']
+    ]
+  }],
+  ['loaded-fries',{
+    statusId:'loadedFriesExampleStatus', fields:['Loaded fries (example)','1','6.00'], ingredients:[
+      ['Frozen fries','250','g','2.5','kg','5.00'],
+      ['Cheddar','50','g','1','kg','8.00'],
+      ['Sauce','40','ml','1','l','4.00'],
+      ['Spring onion','10','g','100','g','1.00']
+    ]
+  }]
+]);
+const requestedPreset=presetParam.length===1?presets.get(presetParam[0]):null;
+const presetStatus=requestedPreset?document.getElementById(requestedPreset.statusId):null;
+if(presetStatus&&presetFields.every(field=>field.value===field.defaultValue)&&!rows.children.length){
+  requestedPreset.fields.forEach((val,index)=>{presetFields[index].value=val;});
+  requestedPreset.ingredients.forEach(addRow);
+  presetStatus.hidden=false;
 }else{
   examples.forEach(addRow);
 }
