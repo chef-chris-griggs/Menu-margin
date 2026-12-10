@@ -273,6 +273,25 @@ async function run(browserType,viewport) {
       check(issues.length===0,slug+' JavaScript errors '+issues.join('; '));
       await seo.close();
     }
+    // Follow the real street-food CTA and verify the worked figures stay editable.
+    const fries = await browser.newPage({viewport});
+    await fries.goto(origin+'/food-truck-menu-costing', {waitUntil:'domcontentloaded'});
+    const rowsInGuide = await fries.locator('[aria-label="Loaded fries ingredient costs"] tbody tr th').allTextContents();
+    await fries.getByRole('link',{name:'Try the loaded fries example',exact:true}).click();
+    check(new URL(fries.url()).search==='?example=loaded-fries' && new URL(fries.url()).hash==='#try-recipe','fries CTA must open the seeded calculator');
+    await fries.locator('#loadedFriesExampleStatus').waitFor({state:'visible'});
+    check(await fries.locator('#recipeName').inputValue()==='Loaded fries (example)','fries recipe name missing');
+    check(await fries.locator('#portions').inputValue()==='1' && await fries.locator('#sellPrice').inputValue()==='6.00','fries preset yield or sale price mismatch');
+    const seededNames=await fries.locator('.demo-ingredient input[type="text"]').evaluateAll(inputs=>inputs.map(input=>input.value));
+    check(JSON.stringify(seededNames)===JSON.stringify(rowsInGuide.slice(0,-1)),'fries preset ingredients must match the guide');
+    check(await fries.locator('#portionCost').textContent()==='£1.16','fries base portion cost');
+    check(await fries.locator('#gpValue').textContent()==='£4.84' && await fries.locator('#gpPercent').textContent()==='80.7%','fries base food GP');
+    await fries.locator('.demo-ingredient').first().locator('input[type="number"]').nth(2).fill('6');
+    check(await fries.locator('#portionCost').textContent()==='£1.26' && await fries.locator('#gpPercent').textContent()==='79.0%','editing the fries pack price must recalculate the real result');
+    await fries.goto(origin+'/free-recipe-costing-calculator?example=loaded-fries&example=burger#try-recipe');
+    check(await fries.locator('#loadedFriesExampleStatus').isHidden() && await fries.locator('#burgerExampleStatus').isHidden(),'mixed duplicate example query must not load any preset');
+    check(await fries.locator('#batchCost').textContent()==='£5.20','mixed query must keep the default recipe');
+    await fries.close();
     const gpPage = await browser.newPage({viewport});
     await gpPage.goto(origin+'/food-gp-calculator.html');
     const gpPrice = gpPage.locator('#gp-price');
