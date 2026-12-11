@@ -60,11 +60,17 @@ for (const url of urls) {
   }
 }
 
-// The old tool stays usable, but only the fuller calculator is proposed for search.
+// Keep the legacy HTML as a fallback for static hosts and local browser tests.
 const legacyDemo = readFileSync(join(root, 'one-recipe-demo.html'), 'utf8');
 assert(!urls.includes(`${origin}/one-recipe-demo`), 'Duplicate calculator must not be proposed as a sitemap canonical');
 assert(legacyDemo.includes(`rel="canonical" href="${origin}/free-recipe-costing-calculator"`), 'Legacy demo must consolidate with the full calculator');
-assert(!/noindex/i.test(legacyDemo), 'Keep the legacy demo crawlable so its canonical can be read');
+assert(!/noindex/i.test(legacyDemo), 'Keep the fallback crawlable so its canonical can be read');
+const primaryCalculator = readFileSync(join(root, 'free-recipe-costing-calculator.html'), 'utf8');
+const legacyAnchors = [...legacyDemo.matchAll(/\sid="([^"]+)"/gi)].map((match) => match[1]);
+const primaryAnchors = new Set([...primaryCalculator.matchAll(/\sid="([^"]+)"/gi)].map((match) => match[1]));
+for (const anchor of legacyAnchors) {
+  assert(primaryAnchors.has(anchor), `Primary calculator must keep legacy fragment #${anchor}`);
+}
 for (const path of ['recipe-costing-software.html', 'recipe-scanning-for-chefs.html']) {
   const html = readFileSync(join(root, path), 'utf8');
   assert(html.includes('"@type":"WebPage"'), `Public feature page needs its structured description: ${path}`);
@@ -72,6 +78,11 @@ for (const path of ['recipe-costing-software.html', 'recipe-scanning-for-chefs.h
 
 const redirects = readFileSync(join(root, '_redirects'), 'utf8');
 const redirectRules = redirects.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+for (const legacyPath of ['/one-recipe-demo', '/one-recipe-demo.html', '/one-recipe-demo/']) {
+  const matching = redirectRules.filter((rule) => rule.split(/\s+/)[0] === legacyPath);
+  assert.deepEqual(matching, [`${legacyPath} /free-recipe-costing-calculator 301`],
+    `Legacy calculator must redirect directly without replacing query or fragment: ${legacyPath}`);
+}
 for (const url of urls.filter((item) => item !== origin + '/')) {
   const canonicalPath = new URL(url).pathname;
   const expected = `${canonicalPath}.html ${canonicalPath} 301`;
