@@ -140,26 +140,26 @@
     settings.addEventListener('click', () => {
       banner.hidden = false; settings.setAttribute('aria-expanded', 'true');
       const firstChoice = actions.querySelector('button');
-      if (banner.parentElement?.id === 'mep-home-consent-slot') {
+      if (banner.parentElement === inlineConsentSlot) {
         firstChoice.focus({preventScroll:true});
         banner.scrollIntoView({block:'center',behavior:'instant'});
       } else firstChoice.focus();
     });
     controls.append(settings); document.body.append(controls, banner);
-    // Keep the homepage choice in natural reading order on small screens so
-    // it cannot cover the no-signup calculator or trial action.
-    const homeConsentSlot = document.getElementById('mep-home-consent-slot');
-    if (homeConsentSlot && typeof matchMedia === 'function') {
-      const compactHome = matchMedia('(max-width: 480px)');
-      const placeHomeBanner = () => {
-        const target = compactHome.matches ? homeConsentSlot : document.body;
+    // On compact screens put choices after the initial actions, not over them.
+    const inlineConsentSlot = document.getElementById('mep-home-consent-slot') ||
+      document.getElementById('mep-calculator-consent-slot');
+    if (inlineConsentSlot && typeof matchMedia === 'function') {
+      const compactScreen = matchMedia('(max-width: 480px)');
+      const placeBanner = () => {
+        const target = compactScreen.matches ? inlineConsentSlot : document.body;
         if (banner.parentElement === target) return;
         const focus = banner.contains(document.activeElement) ? document.activeElement : null;
         target.append(banner);
         if (focus) focus.focus({preventScroll:true});
       };
-      placeHomeBanner();
-      if (typeof compactHome.addEventListener === 'function') compactHome.addEventListener('change', placeHomeBanner); else if (typeof compactHome.addListener === 'function') compactHome.addListener(placeHomeBanner);
+      placeBanner();
+      if (typeof compactScreen.addEventListener === 'function') compactScreen.addEventListener('change', placeBanner); else if (typeof compactScreen.addListener === 'function') compactScreen.addListener(placeBanner);
     }
     const choice = readChoice();
     banner.hidden = !!choice;

@@ -13,3 +13,5 @@
 .demo-cta #dishTransferStatus:empty,.demo-cta #copyDemoStatus:empty{margin:0}
 .demo-cta .demo-secondary{color:#fff;border-color:#b9c8c0}
 @media(max-width:620px){.demo-cta{padding:20px}.demo-cta #carryDish{display:block;width:100%;min-height:44px}}
+
+@media(max-width:480px){#mep-calculator-consent-slot .mep-cookie-banner{position:static;margin:14px 0 0;z-index:auto;box-shadow:none}}
