@@ -44,6 +44,9 @@
     ['school_food_people/referral/school_chef_costing_2027', 'school_chef_costing'],
     ['buoy_events/referral/new_trader_costing', 'buoy_trader_costing'],
     ['great_british_food_festival/referral/trader_resource', 'food_festival_traders'],
+    ['norwich_bid/referral/norwich_food_week_2027', 'norwich_food_week'],
+    ['new_anglia_growth_hub/referral/hospitality_matters_2027', 'suffolk_hospitality_workshop'],
+    ['nmtf/referral/young_traders_costing', 'nmtf_young_traders'],
     ['direct_outreach/email/one_dish_december', 'outreach_one_dish']
   ]);
   window.mepCalculatorCampaign = () => {

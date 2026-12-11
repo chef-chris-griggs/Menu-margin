@@ -18,3 +18,16 @@ the four above by this dimension. These are consented browser events, not all
 signups and not paid subscriptions. Attribution is unavailable when the user
 uses a different browser, goes directly to signup rather than using the dish
 handoff, or declines either analytics choice. Older events are not backfilled.
+
+## Partner calculator links
+
+These public links attach a preset label only when all three tags match exactly:
+
+| `utm_source` | `utm_medium` | `utm_campaign` | `trial_campaign` |
+| --- | --- | --- | --- |
+| `norwich_bid` | `referral` | `norwich_food_week_2027` | `norwich_food_week` |
+| `new_anglia_growth_hub` | `referral` | `hospitality_matters_2027` | `suffolk_hospitality_workshop` |
+| `nmtf` | `referral` | `young_traders_costing` | `nmtf_young_traders` |
+
+Additional link tags and unknown or repeated attribution values are not forwarded
+in the calculator-to-app handoff.
