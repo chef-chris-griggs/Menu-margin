@@ -12,6 +12,24 @@ assert(urls.length > 0, 'Sitemap must include public marketing pages');
 assert.equal(new Set(urls).size, urls.length, 'Sitemap has duplicate URLs');
 assert(robots.includes(`Sitemap: ${origin}/sitemap.xml`), 'robots.txt sitemap mismatch');
 
+// These pages intentionally share their visible search metadata with WebPage markup.
+const sharedWebPageMetadata = new Set([
+  'free-recipe-costing-calculator.html',
+  'recipe-scanning-for-chefs.html',
+  'what-is-menu-costing.html',
+]);
+
+function decodeHtmlMetadata(text) {
+  const namedEntities = { amp: '&', apos: "'", quot: '"', lt: '<', gt: '>' };
+  return text.replace(/&(amp|apos|quot|lt|gt|#\d+|#x[\da-f]+);/gi, (entity, key) => {
+    const normalized = key.toLowerCase();
+    if (normalized[0] !== '#') return namedEntities[normalized];
+    const hex = normalized[1] === 'x';
+    const codePoint = Number.parseInt(normalized.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+  }).trim();
+}
+
 for (const url of urls) {
   const parsed = new URL(url);
   assert.equal(parsed.origin, origin, `Sitemap has off-domain URL: ${url}`);
@@ -35,6 +53,10 @@ for (const url of urls) {
     assert(data['@type'], `Missing structured-data type: ${path}`);
     assert.equal(data.url, url, `Structured-data URL differs from canonical: ${path}`);
     assert(data.name && data.description, `Incomplete structured-data description: ${path}`);
+    if (data['@type'] === 'WebPage' && sharedWebPageMetadata.has(path)) {
+      assert.equal(data.name, decodeHtmlMetadata(title), `WebPage structured-data name differs from HTML title: ${path}`);
+      assert.equal(data.description, decodeHtmlMetadata(description), `WebPage structured-data description differs from HTML description: ${path}`);
+    }
   }
 }
 
