@@ -43,6 +43,7 @@ async function run(engine, width) {
     page.on('console', e => { if (e.type() === 'error' && /Content Security Policy|violates.*directive/i.test(e.text())) errors.push(e.text()); });
     await page.goto(origin + '/?googsrc=ai-uk&email=private%40example.invalid#private-token', {waitUntil:'networkidle'});
     check(await page.getByRole('region', {name:'Analytics cookies'}).isVisible(), 'New visitor sees choices');
+    if(width>480)check(await page.getByRole('region',{name:'Analytics cookies'}).evaluate(el=>el.parentElement===document.body&&getComputedStyle(el).position==='fixed'),'Desktop placement remains unchanged');
     check(external.length === 0, 'No Google requests before consent');
     check((await context.cookies()).every(c => !c.name.startsWith('_ga')), 'No GA cookies before consent');
     await page.getByRole('button', {name:'Reject analytics', exact:true}).click();
@@ -192,8 +193,58 @@ async function validateGoogleTag() {
   } finally { await browser.close(); }
 }
 
+async function verifyMobileHomepageEntry(engine, width, height) {
+  const browser = await engine.launch({headless:true});
+  try {
+    const context = await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+    const external = [];
+    await context.route('**/*', route => {
+      if(new URL(route.request().url()).origin===origin)return route.continue();
+      external.push(route.request().url());
+      return route.abort();
+    });
+    const page = await context.newPage();
+    await page.goto(origin+'/',{waitUntil:'networkidle'});
+    const consent=page.getByRole('region',{name:'Analytics cookies'});
+    const calculator=page.locator('.homepage-hero').getByRole('link',{name:'Cost one dish free',exact:true});
+    check(await consent.isVisible(),'Fresh mobile visitor sees the optional choices');
+    check(await consent.evaluate(el=>el.parentElement.id==='mep-home-consent-slot'&&getComputedStyle(el).position==='static'),'Mobile homepage consent remains in its intended inline slot');
+    const hit=await calculator.evaluate(el=>{
+      const b=el.getBoundingClientRect();
+      return b.y>=0 && b.bottom<=innerHeight && b.height>=44 && el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    });
+    check(hit,'Primary calculator link must be visible and unobstructed before any consent at '+width+'×'+height);
+    const accept=consent.getByRole('button',{name:'Accept analytics',exact:true});
+    const reject=consent.getByRole('button',{name:'Reject analytics',exact:true});
+    const a=await accept.boundingBox(),r=await reject.boundingBox();
+    check(a&&r&&a.width>=44&&a.height>=44&&Math.abs(a.width-r.width)<=1&&Math.abs(a.height-r.height)<=1,'Consent and decline have equal-size usable buttons');
+    check(await consent.getByRole('link',{name:'Privacy and cookies'}).getAttribute('href')==='/website-privacy','Privacy link remains available');
+    await calculator.focus();
+    await page.keyboard.press('Enter');
+    check(new URL(page.url()).hash==='#try-recipe','Keyboard can reach calculator before making analytics choice');
+    check(await page.evaluate(k=>localStorage.getItem(k)===null,key),'Calculator entry changes no consent settings');
+    check(external.length===0,'Unchosen analytics triggers no third-party network requests');
+    await reject.click();
+    check(await consent.isHidden(),'Refusing analytics dismisses the banner as before');
+    const settings=page.getByRole('button',{name:'Cookie settings',exact:true});
+    await settings.scrollIntoViewIfNeeded();
+    check(await settings.evaluate(el=>el.getBoundingClientRect().top<innerHeight),'Footer controls are reachable');
+    await settings.focus();
+    await page.keyboard.press('Enter');
+    check(await consent.isVisible()&&await accept.evaluate(el=>{
+      const b=el.getBoundingClientRect();
+      return document.activeElement===el&&b.top>=0&&b.bottom<=innerHeight;
+    }),'Footer Cookie settings reopen choices in view and move keyboard focus');
+    check(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).value==='rejected',key),'Reopening settings preserves the refusal');
+    check(external.length===0,'Refusal and reopening controls do not load analytics');
+  } finally { await browser.close(); }
+}
+
 try {
-  for (const engine of [chromium, webkit]) for (const width of [1440,390]) await run(engine, width);
+  for (const engine of [chromium, webkit]) {
+    for (const width of [1440,390]) await run(engine, width);
+    for (const [width,height] of [[320,568],[375,667],[390,844]]) await verifyMobileHomepageEntry(engine,width,height);
+  }
   await validateGoogleTag();
   assert.deepEqual(errors, []);
   console.log('MARKETING ANALYTICS PASSED:', checks, 'assertions');

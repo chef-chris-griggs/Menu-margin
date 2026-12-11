@@ -135,3 +135,17 @@ body{color:var(--mep-ink)}
  .mep-screen{width:30%;flex:0 0 auto;aspect-ratio:9/19.3}
  .mep-screen img{top:5px;left:5px;width:calc(100% - 10px);height:calc(100% - 10px)}
 }
+
+/* The core offer and both actions come before the optional analytics choice. */
+@media(max-width:480px){
+ .homepage-hero{padding-block:24px 40px}
+ .homepage-hero .hero-copy{display:flex;flex-direction:column}
+ .homepage-hero .eyebrow{align-self:flex-start;margin:0 0 15px;padding:7px 11px}
+ .homepage-hero h1{font-size:clamp(32px,9.3vw,44px);letter-spacing:-.04em;margin:0 0 14px}
+ .homepage-hero .lead{font-size:17px;line-height:1.38;margin:0 0 16px}
+ .homepage-hero .intro{order:2;margin:16px 0 0;line-height:1.5}
+ .homepage-hero .mep-hero-actions{gap:9px}
+ .homepage-hero .mep-hero-actions :is(.button,.mep-outline-button){min-height:48px;padding-block:12px}
+ .homepage-hero .small{margin:11px 0 0}
+ #mep-home-consent-slot .mep-cookie-banner{position:static;margin:14px 0 0;z-index:auto;box-shadow:none}
+}

@@ -139,9 +139,28 @@
     settings.setAttribute('aria-expanded', 'false');
     settings.addEventListener('click', () => {
       banner.hidden = false; settings.setAttribute('aria-expanded', 'true');
-      actions.querySelector('button').focus();
+      const firstChoice = actions.querySelector('button');
+      if (banner.parentElement?.id === 'mep-home-consent-slot') {
+        firstChoice.focus({preventScroll:true});
+        banner.scrollIntoView({block:'center',behavior:'instant'});
+      } else firstChoice.focus();
     });
     controls.append(settings); document.body.append(controls, banner);
+    // Keep the homepage choice in natural reading order on small screens so
+    // it cannot cover the no-signup calculator or trial action.
+    const homeConsentSlot = document.getElementById('mep-home-consent-slot');
+    if (homeConsentSlot && typeof matchMedia === 'function') {
+      const compactHome = matchMedia('(max-width: 480px)');
+      const placeHomeBanner = () => {
+        const target = compactHome.matches ? homeConsentSlot : document.body;
+        if (banner.parentElement === target) return;
+        const focus = banner.contains(document.activeElement) ? document.activeElement : null;
+        target.append(banner);
+        if (focus) focus.focus({preventScroll:true});
+      };
+      placeHomeBanner();
+      compactHome.addEventListener('change', placeHomeBanner);
+    }
     const choice = readChoice();
     banner.hidden = !!choice;
     allowed = choice === 'accepted';
