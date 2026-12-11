@@ -159,7 +159,7 @@
         if (focus) focus.focus({preventScroll:true});
       };
       placeHomeBanner();
-      compactHome.addEventListener('change', placeHomeBanner);
+      if (typeof compactHome.addEventListener === 'function') compactHome.addEventListener('change', placeHomeBanner); else if (typeof compactHome.addListener === 'function') compactHome.addListener(placeHomeBanner);
     }
     const choice = readChoice();
     banner.hidden = !!choice;
