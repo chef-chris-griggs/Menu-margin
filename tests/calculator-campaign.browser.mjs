@@ -7,11 +7,19 @@ import {chromium,webkit} from 'playwright';
 const website='https://miseenprice.co.uk', app='https://app.miseenprice.co.uk';
 const alternateWebsite='https://www.miseenprice.co.uk';
 const campaignKey='mep-calculator-campaign-v1';
-const taggedPath='/free-recipe-costing-calculator?utm_source=school_food_people&utm_medium=referral&utm_campaign=school_chef_costing_2027&utm_content=ignore_me';
+const school=['school_food_people','referral','school_chef_costing_2027','school_chef_costing'];
+const newPartners=[
+  ['norwich_bid','referral','norwich_food_week_2027','norwich_food_week'],
+  ['new_anglia_growth_hub','referral','hospitality_matters_2027','suffolk_hospitality_workshop'],
+  ['nmtf','referral','young_traders_costing','nmtf_young_traders'],
+];
+const cases=[{tags:school,costOnly:false},{tags:school,costOnly:true},...newPartners.map(tags=>({tags,costOnly:false}))];
 const events = page => page.evaluate(() => (window.dataLayer || []).map(a=>Array.from(a)).filter(a=>a[0]==='event'));
 const draftKey='mep-calculator-draft-v1', account='calculator-test-account', email='chef@example.invalid';
 const mime={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
-for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromium,webkit])) for (const costOnly of [false,true]) {
+for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromium,webkit])) for (const {tags,costOnly} of cases) {
+  const [partner,medium,campaign,label]=tags;
+  const taggedPath='/free-recipe-costing-calculator?utm_source='+partner+'&utm_medium='+medium+'&utm_campaign='+campaign+'&utm_content=ignore_me';
   const browser=await engine.launch(engine===chromium && process.env.MEP_TEST_CHROMIUM ? {executablePath:process.env.MEP_TEST_CHROMIUM} : {});
   try {
     const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
@@ -73,11 +81,16 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       assert.ok(ctaBox.height>=44&&ctaBox.x>=0&&ctaBox.x+ctaBox.width<=390,
         'The primary action fits a phone-sized screen and has a comfortable tap target');
     }
+    assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'No attribution before website consent');
     await site.getByRole('button',{name:costOnly?'Reject analytics':'Accept analytics'}).click();
+    assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),costOnly?null:label);
     if (!costOnly) {
-      assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),'school_chef_costing');
-      await site.evaluate(()=>history.replaceState(null,'',location.href+'&utm_source=school_food_people'));
-      assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'Repeated tags are not attributable');
+      for (const [key,value] of [['utm_source',partner],['utm_medium',medium],['utm_campaign',campaign]]) {
+        await site.evaluate(path=>history.replaceState(null,'',path),taggedPath+'&'+key+'='+value);
+        assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'Repeated '+key+' is not attributable');
+      }
+      await site.evaluate(path=>history.replaceState(null,'',path),taggedPath.replace('utm_campaign='+campaign,'utm_campaign=unknown_campaign'));
+      assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'A known partner and medium do not allow an unknown campaign');
       await site.evaluate(path=>history.replaceState(null,'',path),taggedPath);
       assert.equal(await site.evaluate(()=>{
         const key='mep-analytics-consent-v1';
@@ -132,7 +145,7 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     await signup.locator('#mmSignUp').click();
     await signup.getByText(/review your dish/).waitFor();
     assert.deepEqual(await signup.evaluate(()=>__signupOptions[1].data),{signup_source:'Search engine'});
-    const expectedCampaign=costOnly?undefined:'school_chef_costing';
+    const expectedCampaign=costOnly?undefined:label;
     const signupEvents=await events(signup);
     assert.deepEqual(signupEvents.map(e=>e[1]),['signup_start','signup_start','sign_up']);
     assert.equal(signupEvents[2][2].trial_campaign,expectedCampaign);
@@ -194,6 +207,6 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'A noncanonical site must not initiate attribution');
     }
     assert.deepEqual(errors,[]);
-    console.log(engine.name()+': '+(costOnly?'cost-only':'priced')+' calculator, email confirmation in a new tab, trial activation and explicit first recipe save passed');
+    console.log(engine.name()+': '+label+' '+(costOnly?'cost-only':'priced')+' calculator, email confirmation in a new tab, trial activation and explicit first recipe save passed');
   } finally {await browser.close();}
 }
