@@ -273,6 +273,28 @@ async function run(browserType,viewport) {
       check(issues.length===0,slug+' JavaScript errors '+issues.join('; '));
       await seo.close();
     }
+    if (viewport.width === 390) {
+      for (const width of [320, 390]) {
+        const yieldGuide = await browser.newPage({viewport: {...viewport, width}});
+        try {
+          await yieldGuide.goto(origin+'/food-truck-menu-costing#street-food-batch-yield', {waitUntil:'domcontentloaded'});
+          const workedYield = yieldGuide.locator('section[aria-labelledby="street-food-batch-yield"]');
+          check(await workedYield.isVisible() && await yieldGuide.locator(':target').getAttribute('id')==='street-food-batch-yield', 'saleable yield example must be visible and directly linkable');
+          const numbers = (await workedYield.locator('strong').allTextContents()).map(s => Number.parseFloat(s.replace('£','')));
+          const total = 20 + 28;
+          check(numbers.length===4 && numbers[0]===total && numbers[1]===total/40 && numbers[2]===total/32 &&
+            numbers[3]===Math.round((total/32-total/40)*100), 'saleable yield example arithmetic');
+          const layout = await yieldGuide.evaluate(() => ({scroll:document.documentElement.scrollWidth, client:document.documentElement.clientWidth}));
+          check(layout.scroll<=layout.client+2, 'street-food guide overflows '+width+'px: '+JSON.stringify(layout));
+          check(await yieldGuide.getByRole('link',{name:'Try the burger example',exact:true}).getAttribute('href')==='./free-recipe-costing-calculator?example=burger#try-recipe', 'burger example link changed');
+          await workedYield.getByRole('link',{name:'free recipe calculator',exact:true}).click();
+          check(new URL(yieldGuide.url()).pathname==='/free-recipe-costing-calculator' && new URL(yieldGuide.url()).hash==='#try-recipe' &&
+            await yieldGuide.locator('#demoForm').isVisible(), 'saleable yield CTA must reach the working calculator');
+        } finally {
+          await yieldGuide.close();
+        }
+      }
+    }
     // Follow the real street-food CTA and verify the worked figures stay editable.
     const fries = await browser.newPage({viewport});
     await fries.goto(origin+'/food-truck-menu-costing', {waitUntil:'domcontentloaded'});
