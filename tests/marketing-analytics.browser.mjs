@@ -240,10 +240,72 @@ async function verifyMobileHomepageEntry(engine, width, height) {
   } finally { await browser.close(); }
 }
 
+async function verifyMobileStandaloneCalculator(engine, width, height) {
+  const browser = await engine.launch({headless:true});
+  try {
+    for (const [suffix, expected] of [
+      ['', 'Roast tomato soup'],
+      ['?example=burger#try-recipe', 'Cheeseburger (example)'],
+      ['?example=loaded-fries#try-recipe', 'Loaded fries (example)']
+    ]) {
+      const context = await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+      try {
+        const external = [];
+        await context.route('**/*', route => {
+          if (new URL(route.request().url()).origin === origin) return route.continue();
+          external.push(route.request().url());
+          return route.abort();
+        });
+        const page = await context.newPage();
+        await page.goto(origin + '/free-recipe-costing-calculator' + suffix, {waitUntil:'networkidle'});
+        const consent = page.getByRole('region',{name:'Analytics cookies'});
+        const recipe = page.locator('#recipeName');
+        check(await recipe.inputValue() === expected, 'Direct and referral calculator entries show the intended recipe');
+        check(!suffix || new URL(page.url()).hash === '#try-recipe', 'Referral fragment is preserved');
+        check(await consent.evaluate(el => el.parentElement.id === 'mep-calculator-consent-slot' && getComputedStyle(el).position === 'static'), 'Calculator consent is inline immediately after initial controls');
+        const initialControl = suffix ? recipe : page.locator('#loadSoupExample');
+        await initialControl.scrollIntoViewIfNeeded();
+        check(await initialControl.evaluate(el => {
+          const b = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+        }), 'Initial calculator control is hit-testable before consent at ' + width + '×' + height);
+        if (!suffix) {
+          await initialControl.click();
+          check(await page.locator('#portions').inputValue() === '20', 'Soup example can load before consent');
+        } else {
+          check((await page.locator('#portionCost').innerText()) === (suffix.includes('loaded-fries') ? '£1.16' : '£2.80'), 'Referral portion cost is unchanged');
+        }
+        check(await page.locator('.demo-cta .demo-note').innerText() === 'Opens a new tab. If the email opens in a different browser, come back to this browser and sign in to pick up your dish.', 'Trial note explains how to recover the local recipe');
+        const accept = consent.getByRole('button',{name:'Accept analytics',exact:true});
+        const reject = consent.getByRole('button',{name:'Reject analytics',exact:true});
+        const a = await accept.boundingBox(), r = await reject.boundingBox();
+        check(a && r && Math.abs(a.width-r.width) <= 1 && Math.abs(a.height-r.height) <= 1, 'Both analytics choices remain equally sized');
+        check(await consent.getByRole('link',{name:'Privacy and cookies'}).getAttribute('href') === '/website-privacy', 'Privacy details remain available');
+        check(await page.evaluate(k => localStorage.getItem(k) === null, key), 'Analytics remains unchosen while using the calculator');
+        await reject.click();
+        check(await consent.isHidden(), 'Refusal dismisses the banner');
+        const settings = page.getByRole('button',{name:'Cookie settings',exact:true});
+        await settings.scrollIntoViewIfNeeded();
+        await settings.focus();
+        await page.keyboard.press('Enter');
+        check(await consent.isVisible() && await accept.evaluate(el => {
+          const b = el.getBoundingClientRect();
+          return document.activeElement === el && b.top >= 0 && b.bottom <= innerHeight;
+        }), 'Footer reopen returns focus to the inline choices and scrolls them into view');
+        check(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).value === 'rejected', key), 'Footer reopen preserves refusal');
+        check(external.length === 0, 'Using the calculator without consent or after refusal sends no third-party requests');
+      } finally { await context.close(); }
+    }
+  } finally { await browser.close(); }
+}
+
 try {
   for (const engine of [chromium, webkit]) {
     for (const width of [1440,390]) await run(engine, width);
-    for (const [width,height] of [[320,568],[375,667],[390,844]]) await verifyMobileHomepageEntry(engine,width,height);
+    for (const [width,height] of [[320,568],[375,667],[390,844]]) {
+      await verifyMobileHomepageEntry(engine,width,height);
+      await verifyMobileStandaloneCalculator(engine,width,height);
+    }
   }
   await validateGoogleTag();
   assert.deepEqual(errors, []);
