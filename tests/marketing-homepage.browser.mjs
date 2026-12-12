@@ -357,6 +357,15 @@ async function run(browserType,viewport) {
     check(await templatePage.locator('link[rel="canonical"]').getAttribute('href')==='https://miseenprice.co.uk/recipe-costing-spreadsheet-template','template canonical wrong');
     check(await templatePage.locator('img[src="/brand-header.webp"]').first().isVisible(),'template brand missing');
     check(await templatePage.locator('a[href="./recipe-costing-template.csv"]').count()===1,'CSV download link missing');
+    const workbook = templatePage.getByRole('link',{name:'Download Excel workbook (.xlsx) ↓',exact:true});
+    check(await workbook.isVisible(),'Excel workbook download missing');
+    check(await workbook.getAttribute('href')==='./recipe-costing-template.xlsx','Excel workbook URL changed');
+    const [download] = await Promise.all([templatePage.waitForEvent('download'), workbook.click()]);
+    check(download.suggestedFilename()==='recipe-costing-template.xlsx' && await download.failure()===null,'Excel workbook download failed');
+    const xlsx = await readFile(await download.path());
+    check(xlsx.readUInt32LE(0)===0x04034b50 && xlsx.includes(Buffer.from('xl/worksheets/sheet1.xml')), 'Excel download is not a workbook');
+    check(await templatePage.getByText('The app cannot open an XLSX file or a whole recipe book.',{exact:false}).isVisible(),'App CSV requirement missing');
+
     const csvResponse=await templatePage.request.get(origin+'/recipe-costing-template.csv');
     check(csvResponse.status()===200,'CSV file not served');
     const csvBody=await csvResponse.text();
