@@ -136,7 +136,21 @@ body{color:var(--mep-ink)}
  .mep-screen img{top:5px;left:5px;width:calc(100% - 10px);height:calc(100% - 10px)}
 }
 
-/* The core offer and both actions come before the optional analytics choice. */
+/* Keep the analytics choice in the homepage flow, after the two actions. */
+#mep-home-consent-slot .mep-cookie-banner{position:static;margin:14px 0 0;z-index:auto;box-shadow:none}
+@media(min-width:851px){
+ .homepage-hero{align-items:start;padding-top:44px}
+ .homepage-hero h1{font-size:clamp(44px,4.1vw,61px);letter-spacing:-.045em;margin-bottom:18px}
+ .homepage-hero .eyebrow{margin-bottom:18px}
+ .homepage-hero .lead{font-size:21px;margin-bottom:14px}
+ .homepage-hero .intro{margin-bottom:20px}
+ .homepage-hero .mep-hero-visual{align-self:center}
+ #mep-home-consent-slot .mep-cookie-banner{flex-direction:column;align-items:flex-start;gap:12px;padding:16px}
+ #mep-home-consent-slot .mep-cookie-actions{width:100%}
+ #mep-home-consent-slot .mep-cookie-actions button{flex:1 1 0}
+}
+
+/* Keep the existing compact mobile offer and actions. */
 @media(max-width:480px){
  .homepage-hero{padding-block:24px 40px}
  .homepage-hero .hero-copy{display:flex;flex-direction:column}
@@ -147,5 +161,4 @@ body{color:var(--mep-ink)}
  .homepage-hero .mep-hero-actions{gap:9px}
  .homepage-hero .mep-hero-actions :is(.button,.mep-outline-button){min-height:48px;padding-block:12px}
  .homepage-hero .small{margin:11px 0 0}
- #mep-home-consent-slot .mep-cookie-banner{position:static;margin:14px 0 0;z-index:auto;box-shadow:none}
 }

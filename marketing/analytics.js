@@ -149,10 +149,12 @@
       } else firstChoice.focus();
     });
     controls.append(settings); document.body.append(controls, banner);
-    // On compact screens put choices after the initial actions, not over them.
-    const inlineConsentSlot = document.getElementById('mep-home-consent-slot') ||
-      document.getElementById('mep-calculator-consent-slot');
-    if (inlineConsentSlot && typeof matchMedia === 'function') {
+    // The homepage choices always follow its actions. Keep the existing
+    // compact-only placement on the standalone calculator.
+    const homeConsentSlot = document.getElementById('mep-home-consent-slot');
+    const inlineConsentSlot = homeConsentSlot || document.getElementById('mep-calculator-consent-slot');
+    if (homeConsentSlot) homeConsentSlot.append(banner);
+    else if (inlineConsentSlot && typeof matchMedia === 'function') {
       const compactScreen = matchMedia('(max-width: 480px)');
       const placeBanner = () => {
         const target = compactScreen.matches ? inlineConsentSlot : document.body;

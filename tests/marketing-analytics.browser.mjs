@@ -43,7 +43,7 @@ async function run(engine, width) {
     page.on('console', e => { if (e.type() === 'error' && /Content Security Policy|violates.*directive/i.test(e.text())) errors.push(e.text()); });
     await page.goto(origin + '/?googsrc=ai-uk&email=private%40example.invalid#private-token', {waitUntil:'networkidle'});
     check(await page.getByRole('region', {name:'Analytics cookies'}).isVisible(), 'New visitor sees choices');
-    if(width>480)check(await page.getByRole('region',{name:'Analytics cookies'}).evaluate(el=>el.parentElement===document.body&&getComputedStyle(el).position==='fixed'),'Desktop placement remains unchanged');
+    check(await page.getByRole('region',{name:'Analytics cookies'}).evaluate(el=>el.parentElement.id==='mep-home-consent-slot'&&getComputedStyle(el).position==='static'),'Homepage choices stay inline at all tested widths');
     check(external.length === 0, 'No Google requests before consent');
     check((await context.cookies()).every(c => !c.name.startsWith('_ga')), 'No GA cookies before consent');
     await page.getByRole('button', {name:'Reject analytics', exact:true}).click();
@@ -193,10 +193,10 @@ async function validateGoogleTag() {
   } finally { await browser.close(); }
 }
 
-async function verifyMobileHomepageEntry(engine, width, height) {
+async function verifyHomepageEntry(engine, width, height, mobile) {
   const browser = await engine.launch({headless:true});
   try {
-    const context = await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+    const context = await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
     const external = [];
     await context.route('**/*', route => {
       if(new URL(route.request().url()).origin===origin)return route.continue();
@@ -207,13 +207,19 @@ async function verifyMobileHomepageEntry(engine, width, height) {
     await page.goto(origin+'/',{waitUntil:'networkidle'});
     const consent=page.getByRole('region',{name:'Analytics cookies'});
     const calculator=page.locator('.homepage-hero').getByRole('link',{name:'Cost one dish free',exact:true});
-    check(await consent.isVisible(),'Fresh mobile visitor sees the optional choices');
-    check(await consent.evaluate(el=>el.parentElement.id==='mep-home-consent-slot'&&getComputedStyle(el).position==='static'),'Mobile homepage consent remains in its intended inline slot');
-    const hit=await calculator.evaluate(el=>{
-      const b=el.getBoundingClientRect();
-      return b.y>=0 && b.bottom<=innerHeight && b.height>=44 && el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
-    });
-    check(hit,'Primary calculator link must be visible and unobstructed before any consent at '+width+'×'+height);
+    check(await consent.isVisible(),'Fresh visitor sees the optional choices');
+    check(await consent.evaluate(el=>el.parentElement.id==='mep-home-consent-slot'&&getComputedStyle(el).position==='static'),'Homepage consent remains in its intended inline slot');
+    const trial=page.locator('.homepage-hero').getByRole('link',{name:'Start your free 14-day trial',exact:true});
+    for (const action of mobile ? [calculator] : [calculator,trial]) {
+      const hit=await action.evaluate(el=>{
+        const b=el.getBoundingClientRect();
+        return b.y>=0 && b.bottom<=innerHeight && b.height>=44 && [2,b.height/2,b.height-2].every(y=>
+          el.contains(document.elementFromPoint(b.x+b.width/2,b.y+y)));
+      });
+      check(hit,'Homepage action must be visible and unobstructed before any consent at '+width+'×'+height);
+    }
+    check(await trial.getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial','Trial destination stays unchanged');
+    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Homepage must not scroll horizontally');
     const accept=consent.getByRole('button',{name:'Accept analytics',exact:true});
     const reject=consent.getByRole('button',{name:'Reject analytics',exact:true});
     const a=await accept.boundingBox(),r=await reject.boundingBox();
@@ -302,8 +308,9 @@ async function verifyMobileStandaloneCalculator(engine, width, height) {
 try {
   for (const engine of [chromium, webkit]) {
     for (const width of [1440,390]) await run(engine, width);
+    for (const [width,height] of [[1024,768],[1280,720],[1366,768],[1440,900]]) await verifyHomepageEntry(engine,width,height,false);
     for (const [width,height] of [[320,568],[375,667],[390,844]]) {
-      await verifyMobileHomepageEntry(engine,width,height);
+      await verifyHomepageEntry(engine,width,height,true);
       await verifyMobileStandaloneCalculator(engine,width,height);
     }
   }
