@@ -63,6 +63,12 @@ const presets=new Map([
       ['Cooking oil','10','ml','1','l','5.00']
     ]
   }],
+  ['rice-price-change',{
+    statusId:'ricePriceExampleStatus', fields:['Chicken curry with rice (example)','1','8.00'], ingredients:[
+      ['Rice','100','g','5','kg','10.00'],
+      ['Prepared curry (excluding rice)','1','each','1','each','2.20']
+    ]
+  }],
   ['loaded-fries',{
     statusId:'loadedFriesExampleStatus', fields:['Loaded fries (example)','1','6.00'], ingredients:[
       ['Frozen fries','250','g','2.5','kg','5.00'],

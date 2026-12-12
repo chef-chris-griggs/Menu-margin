@@ -172,7 +172,31 @@ async function run(browserType,viewport) {
           await image.evaluate(img=>img.decode());
           check(await image.evaluate(img=>img.naturalWidth>0&&img.alt.length>0),'supplier demo screenshot or description missing');
         }
-        check(await demo.locator('a[href="/free-recipe-costing-calculator#try-recipe"]').count()===1,'supplier demo needs a direct calculator link');
+        const proofJump=seo.locator('.hero a[href="#food-costing-software"]');
+        check(await proofJump.count()===1 && await proofJump.isVisible(),'software hero must link directly to the app proof');
+        const tryCurry=demo.getByRole('link',{name:'Try the curry example in the free calculator',exact:true});
+        const curryLink='/free-recipe-costing-calculator?example=rice-price-change#try-recipe';
+        check(await tryCurry.getAttribute('href')===curryLink,'supplier proof must link directly to the matching editable curry');
+        const curry=await browser.newPage({viewport});
+        try {
+          await curry.addInitScript(()=>localStorage.setItem('mep-analytics-consent-v1',JSON.stringify({value:'rejected',at:Date.now()})));
+          await curry.route('**/*',route=>route.request().url().startsWith(origin+'/') ? route.continue() : route.abort());
+          await curry.goto(origin+'/recipe-costing-software');
+          await curry.getByRole('link',{name:'See one supplier price change affect two dishes in the app'}).click();
+          check(await curry.locator(':target').getAttribute('id')==='food-costing-software', 'hero jump must reach the actual app proof');
+          await curry.getByRole('link',{name:'Try the curry example in the free calculator',exact:true}).click();
+          check(curry.url()===origin+curryLink,'supplier proof link must navigate to the matching preset');
+          await curry.locator('#ricePriceExampleStatus').waitFor({state:'visible'});
+          check(await curry.locator('#recipeName').inputValue()==='Chicken curry with rice (example)' && await curry.locator('#sellPrice').inputValue()==='8.00','curry example seeded the wrong dish or price');
+          const ricePack=curry.locator('.demo-ingredient').first().locator('input[type="number"]').nth(2);
+          check(await ricePack.inputValue()==='10.00' && await curry.locator('#portionCost').textContent()==='£2.40' && await curry.locator('#gpPercent').textContent()==='70.0%', 'curry base cost and GP');
+          await ricePack.fill('12.50');
+          check(await curry.locator('#portionCost').textContent()==='£2.45' && await curry.locator('#gpPercent').textContent()==='69.4%','editable curry must reproduce the cost rise shown on the real app screen');
+          await curry.goto(origin+'/free-recipe-costing-calculator?example=rice-price-change&example=burger#try-recipe');
+          check(await curry.locator('#ricePriceExampleStatus').isHidden() && await curry.locator('#batchCost').textContent()==='£5.20','repeated example parameters must fall back to the default');
+        } finally {
+          await curry.close();
+        }
       }
       if (slug === 'invoice-scanning-for-chefs.html' || slug === 'restaurant-supplier-price-tracking.html') {
         check(await seo.locator('main a[href="/recipe-costing-software#food-costing-software"]').count()===1,slug+' missing link to actual supplier-price example');
