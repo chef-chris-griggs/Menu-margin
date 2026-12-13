@@ -36,7 +36,8 @@
 .pack-fields { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: end; }
 #compareImpact:not(:empty) { margin: 14px 0 0; background: white; padding: 12px; border-radius: 10px; font-weight: 650; overflow-wrap: anywhere; }
 #try-recipe:has(#startDish) .demo-cta :is(h2,p,a) { color: #fff; }
-#try-recipe .demo-cta #carryDish { color: #153e35; }
+/* Override the shared SEO button rule, which forces white text on every CTA. */
+#try-recipe .demo-cta #carryDish { color: #153e35 !important; font-size: 16px; }
 @media(max-width:900px) {
   .recipe-start + form .demo-ingredient { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 16px 0; }
   .recipe-start + form .demo-ingredient label:first-child { grid-column: 1 / -1; }

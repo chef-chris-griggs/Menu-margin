@@ -333,6 +333,17 @@ async function run(browserType,viewport) {
     check(await fries.locator('#portionCost').textContent()==='£1.16','fries base portion cost');
     check(await fries.locator('#gpValue').textContent()==='£4.84' && await fries.locator('#gpPercent').textContent()==='80.7%','fries base food GP');
     await fries.locator('#comparePack summary').click();
+    const trialContrast = await fries.locator('#carryDish').evaluate(link => {
+      const style = getComputedStyle(link);
+      const luminance = colour => {
+        const [r, g, b] = colour.match(/[0-9]+/g).slice(0,3).map(n => Number(n) / 255)
+          .map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+        return 0.2126*r + 0.7152*g + 0.0722*b;
+      };
+      const fg = luminance(style.color), bg = luminance(style.backgroundColor);
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    });
+    check(trialContrast >= 4.5, 'trial action needs readable foreground and background contrast');
     const projected = fries.locator('#compareImpact');
     const newPack = fries.locator('#comparePrice');
     await newPack.fill('6');
