@@ -1,6 +1,9 @@
 const fields = document.getElementById('gp-fields');
 const cost = document.getElementById('gp-cost');
 const price = document.getElementById('gp-price');
+const target = document.getElementById('gp-target');
+const targetPrice = document.getElementById('gp-target-price');
+const targetMessage = document.getElementById('gp-target-message');
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
 const percent = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
 
@@ -14,7 +17,33 @@ function updateGrossProfit() {
   document.getElementById('gp-food-cost').textContent = valid ? percent.format(cost.valueAsNumber / price.valueAsNumber) : '—';
 }
 
-fields.addEventListener('input', updateGrossProfit);
-window.addEventListener('pageshow', updateGrossProfit);
+function updateTargetPrice() {
+  targetPrice.textContent = '—';
+  let message = '';
+  if (target.validity.badInput || (target.value && !target.validity.valid)) {
+    message = 'Enter a GP target from 0% to 99.9% in steps of 0.1%.';
+  } else if (target.value && cost.validity.valid) {
+    if (cost.valueAsNumber === 0) {
+      message = 'Enter a cost above £0 to work out a price for this target.';
+    } else {
+      const suggested = cost.valueAsNumber / (1 - target.valueAsNumber / 100);
+      if (Number.isFinite(suggested)) {
+        targetPrice.textContent = money.format(suggested);
+      } else {
+        message = 'Enter a smaller ingredient cost.';
+      }
+    }
+  }
+  targetMessage.textContent = message;
+  targetMessage.hidden = !message;
+}
+
+function updateCalculators() {
+  updateGrossProfit();
+  updateTargetPrice();
+}
+
+fields.addEventListener('input', updateCalculators);
+window.addEventListener('pageshow', updateCalculators);
 fields.hidden = false;
-updateGrossProfit();
+updateCalculators();
