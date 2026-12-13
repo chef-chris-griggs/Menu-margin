@@ -56,7 +56,10 @@ test('minimum price rounds up, cost ceiling rounds down, and VAT uses the unroun
 
 test('supplier change recalculates GP and each VAT basis without mutating the original', () => {
   const { text, set, vat, get } = calculator();
+  set('rise', 0.005);
+  assert.match(text('impact'), /£0\.50 extra across 100 portions/);
   set('rise', 0.30);
+  assert.match(text('impact'), /£30\.00 extra across 100 portions/);
   assert.match(text('impact'), /£3.90.*£8.10.*67.5%.*£13.00/);
   vat(true);
   set('price', 14.40);

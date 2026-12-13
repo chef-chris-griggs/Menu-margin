@@ -61,9 +61,10 @@
     if (!rise.validity.valid) {
       errors.push('Enter an increase from £0 to £1,000,000 per portion with up to six decimal places.');
     } else if (valid && rise.value !== '') {
-      const newUnits = units + Math.round(rise.valueAsNumber * 1e6);
+      const increase = Math.round(rise.valueAsNumber * 1e6);
+      const newUnits = units + increase;
       const newProfit = net - newUnits / 1e6;
-      impact = 'At the same selling price, ingredients cost ' + money(newUnits / 1e6) +
+      impact = money(increase / 10000) + ' extra across 100 portions. At the same selling price, ingredients cost ' + money(newUnits / 1e6) +
         ' and GP becomes ' + money(newProfit) + ' per portion (' + percent(newProfit / net) + ').';
       if (hasTarget && newUnits > 0) {
         impact += ' Minimum price for ' + target.valueAsNumber + '% GP: ' +
