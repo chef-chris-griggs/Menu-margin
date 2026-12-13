@@ -154,7 +154,7 @@ async function run(browserType,viewport) {
       await fillPack('serving','');
       check(await read('each-a')==='–' && await read('kilo-a')==='£0.05','blank serving retains pack price');
       check(await packs.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2), 'pack calculator overflows');
-      await packs.getByRole('link',{name:'Cost a full recipe with these pack prices'}).click();
+      await packs.getByRole('link',{name:'Open the free recipe costing calculator'}).click();
       check(await packs.locator('#demoForm').isVisible(), 'pack comparison must lead to full calculator');
     } finally { await packs.close(); }
     const seoPages = [
