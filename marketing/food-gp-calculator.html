@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Food GP Calculator for UK Chefs | Mise en Price</title>
-  <meta name="description" content="Check food gross profit, food cost percentage and cash GP per portion. Enter your ingredient cost and selling price excluding VAT. No account needed.">
+  <meta name="description" content="Calculate food GP and food cost per portion, or work out a selling price excluding VAT from your target GP. Free for UK chefs, no account needed.">
   <meta name="robots" content="index, follow"><meta name="theme-color" content="#153e35">
   <link rel="canonical" href="https://miseenprice.co.uk/food-gp-calculator">
   <meta property="og:type" content="article"><meta property="og:title" content="Food GP Calculator for UK Chefs | Mise en Price">
-  <meta property="og:description" content="Check food gross profit, food cost percentage and cash GP per portion. Enter your ingredient cost and selling price excluding VAT. No account needed.">
+  <meta property="og:description" content="Calculate food GP and food cost per portion, or work out a selling price excluding VAT from your target GP. Free for UK chefs, no account needed.">
   <meta property="og:url" content="https://miseenprice.co.uk/food-gp-calculator">
   <meta property="og:image" content="https://miseenprice.co.uk/social-preview.png?v=2">
 
   <link rel="stylesheet" href="./gp-page-redesign.css">
-  <script src="./food-gp-calculator.js" defer></script>
+  <script src="./food-gp-calculator.js?v=20261213-target-gp" defer></script>
   <link rel="stylesheet" href="./analytics.css">
   <script src="./analytics.js?v=GTM-WZXW5M6L" defer></script>
 
@@ -34,7 +34,7 @@
     <div class="container hero-grid">
       <div class="hero-copy">
         <h1>Food GP calculator for UK chefs</h1>
-        <p class="lead">Know your ingredient cost per serving? Enter it alongside your selling price excluding VAT to see your food GP in pounds and as a percentage.</p>
+        <p class="lead">Know your ingredient cost per serving? Enter it alongside your selling price excluding VAT to see your food GP in pounds and as a percentage. Or set a target GP to work out a selling price.</p>
         <p class="support">Still working out the ingredient cost? <a href="./free-recipe-costing-calculator#try-recipe">Cost a recipe from pack prices and quantities</a>.</p>
         <a class="button-outline" href="#worked-example">See the GP formula</a>
       </div>
@@ -45,8 +45,11 @@
           <input id="gp-cost" type="number" inputmode="decimal" required min="0" step="any" value="3.60">
           <label for="gp-price">Selling price per portion excluding VAT (£)</label>
           <input id="gp-price" type="number" inputmode="decimal" required min="0.01" step="0.01" value="12.00">
+          <label for="gp-target">Target food GP (%)</label>
+          <input id="gp-target" type="number" inputmode="decimal" min="0" max="99.9" step="0.1" value="70" aria-describedby="gp-target-note">
+          <p class="visual-footnote" id="gp-target-note">Optional. Uses ingredient cost only, independently of your current selling price. The result is rounded to the nearest penny.</p>
         </div>
-        <noscript><p>Example using £3.60 ingredient cost and a £12 selling price excluding VAT. Enable JavaScript to enter your own figures.</p></noscript>
+        <noscript><p>Example using £3.60 ingredient cost, a £12 selling price excluding VAT and a 70% target GP. Enable JavaScript to enter your own figures.</p></noscript>
         <div aria-live="polite" aria-atomic="true">
           <p id="gp-error"></p>
           <dl class="gp-results">
@@ -54,6 +57,10 @@
             <div><dt>Food GP</dt><dd id="gp-percent">70%</dd></div>
             <div><dt>Food cost</dt><dd id="gp-food-cost">30%</dd></div>
           </dl>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <dl class="gp-results"><div><dt>Price at target GP, excluding VAT</dt><dd id="gp-target-price">£12.00</dd></div></dl>
+          <p id="gp-target-message" hidden></p>
         </div>
         <p class="visual-footnote">Use ingredient prices on the same VAT basis. Figures exclude labour, overheads and waste.</p>
       </section>
