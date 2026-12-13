@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Free Food Cost Calculator UK | Recipe Cost &amp; GP</title>
-  <meta name="description" content="Work out what one portion costs from your supplier pack prices. No selling price or sign-up needed. Add a menu price to check food GP.">
+  <title>Free Recipe Costing Calculator UK | Food Cost &amp; GP</title>
+  <meta name="description" content="Calculate recipe costs, cost per portion, food cost percentage and gross profit using your supplier prices. Free for UK chefs. No sign-up required.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://miseenprice.co.uk/free-recipe-costing-calculator">
   <meta name="theme-color" content="#153e35">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Free Food Cost Calculator UK | Recipe Cost &amp; GP">
-  <meta property="og:description" content="Work out what one portion costs from your supplier pack prices. No selling price or sign-up needed. Add a menu price to check food GP.">
+  <meta property="og:title" content="Free Recipe Costing Calculator UK | Food Cost &amp; GP">
+  <meta property="og:description" content="Calculate recipe costs, cost per portion, food cost percentage and gross profit using your supplier prices. Free for UK chefs. No sign-up required.">
   <meta property="og:url" content="https://miseenprice.co.uk/free-recipe-costing-calculator">
   <meta property="og:image" content="https://miseenprice.co.uk/social-preview.png?v=2">
 
   <link rel="stylesheet" href="./site.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Free Food Cost Calculator UK | Recipe Cost & GP","url":"https://miseenprice.co.uk/free-recipe-costing-calculator","description":"Work out what one portion costs from your supplier pack prices. No selling price or sign-up needed. Add a menu price to check food GP.","isPartOf":{"@type":"WebSite","name":"Mise en Price","url":"https://miseenprice.co.uk/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Free Recipe Costing Calculator UK | Food Cost & GP","url":"https://miseenprice.co.uk/free-recipe-costing-calculator","description":"Calculate recipe costs, cost per portion, food cost percentage and gross profit using your supplier prices. Free for UK chefs. No sign-up required.","isPartOf":{"@type":"WebSite","name":"Mise en Price","url":"https://miseenprice.co.uk/"}}</script>
   <link rel="stylesheet" href="./seo-premium.css">
   <link rel="stylesheet" href="./costing-walkthrough.css">
   <link rel="stylesheet" href="./one-recipe-demo.css?v=20261211-calculator-consent">
@@ -32,8 +32,8 @@
   <header class="seo-wrap seo-nav"><a class="premium-logo" href="./" aria-label="Mise en Price homepage"><img src="/brand-header.webp" width="220" height="40" alt="Mise en Price"></a><nav aria-label="Site navigation"><a href="./">Home</a> · <a href="./recipe-costing-software">Recipe costing software</a> · <a href="./invoice-scanning-for-chefs">Invoice scanning</a><a class="premium-nav-cta" href="https://app.miseenprice.co.uk/?intent=trial">Start free trial ↗</a></nav></header>
   <main class="seo-wrap">
     <section id="try-recipe" class="demo-main homepage-demo" aria-labelledby="calculator-demo-title">
-      <h1 id="calculator-demo-title">Free food cost calculator for UK chefs</h1>
-      <p class="lead">Use this free recipe costing calculator to work out what a dish costs to make. Enter your supplier pack prices, the quantity you use and how many portions you get. No account, card or selling price needed.</p>
+      <h1 id="calculator-demo-title">Free recipe costing calculator for UK chefs</h1>
+      <p class="lead">Enter your supplier pack prices, quantities and portions to work out your food cost per serving. No account, card or selling price needed.</p>
       <form id="demoForm"><div class="demo-grid"><label>Recipe name<input id="recipeName" maxlength="100" value="Roast tomato soup" required></label><label>Number of portions<input id="portions" type="number" min="1" step="1" value="10" required></label><label>Selling price per portion, excluding VAT (£, optional)<input id="sellPrice" type="number" min="0" step="0.01" value="5.00"></label></div>
 <button type="button" class="demo-secondary" id="loadSoupExample" hidden>Load 20-portion soup example</button>
 <div id="soupExampleStatus" role="status" aria-live="polite"></div>
@@ -42,7 +42,7 @@
 <p id="loadedFriesExampleStatus" role="status" hidden>Loaded fries example loaded. These prices are illustrative. Change the fries pack price from £5 to £6 to see how the portion cost and food GP move.</p>
 <div id="mep-calculator-consent-slot"></div>
 <h2>Ingredients</h2><p>For each ingredient, enter the amount used, pack size and full pack price.</p><div id="ingredientRows"></div><button type="button" class="demo-secondary" id="addIngredient">+ Add ingredient</button><p id="demoAddStatus" class="demo-add-status" role="status" aria-live="polite"></p>
-<section class="demo-results" aria-live="polite"><h2>Your recipe costing</h2><div class="demo-metrics"><div><span>Batch ingredient cost</span><strong id="batchCost">—</strong></div><div><span>Cost per portion</span><strong id="portionCost">—</strong></div><div><span>Food cost percentage</span><strong id="foodCostPercent">—</strong></div><div><span>Food-cost GP per portion</span><strong id="gpValue">—</strong></div><div><span>Food-cost GP %</span><strong id="gpPercent">—</strong></div></div><p id="demoError" role="status"></p><p id="demoPriceHint" class="demo-note" hidden>Add a selling price to see food GP and food cost percentage.</p><p class="demo-note">Illustrative food-cost GP only. Use an ex-VAT selling price and ingredient prices on the same VAT basis. Excludes labour, overheads and waste.</p></section>
+<section class="demo-results" aria-live="polite"><h2>Your recipe costing</h2><div class="demo-metrics"><div><span>Batch ingredient cost</span><strong id="batchCost">—</strong></div><div><span>Cost per portion</span><strong id="portionCost">—</strong></div><div><span>Food cost percentage</span><strong id="foodCostPercent">—</strong></div><div><span>Food-cost GP per portion</span><strong id="gpValue">—</strong></div><div><span>Food-cost GP %</span><strong id="gpPercent">—</strong></div></div><p id="demoError" role="status"></p><p id="demoPriceHint" class="demo-note" hidden>Add a selling price to see food GP and food cost percentage.</p><p class="demo-note">Illustrative food-cost GP only. Use an ex-VAT selling price and ingredient prices on the same VAT basis. Excludes labour, overheads and waste.</p><p class="demo-note">Know your portion cost? <a href="./food-gp-calculator">Find your selling price from a target GP, with or without VAT</a>.</p></section>
 </form>
 <section class="demo-cta" aria-labelledby="demo-trial-title">
   <h2 id="demo-trial-title">Save this dish and keep its cost up to date</h2>
@@ -124,7 +124,7 @@
       <h2 id="food-cost-percentage-guide">How to calculate food cost percentage and target GP</h2>
       <p><strong>Food cost percentage</strong> is the ingredient cost per portion divided by the selling price per portion, multiplied by 100. Use comparable VAT bases when entering your figures. For example, a dish with £3.00 in ingredient costs and a £10.00 selling price excluding VAT has a 30% food cost and a 70% ingredient-based GP.</p>
       <p><strong>Target GP pricing</strong> works backwards: divide ingredient cost per portion by (1 − target GP percentage ÷ 100). If a portion costs £3.60 and your target ingredient GP is 70%, ingredients can account for 30% of sales. <strong>£3.60 ÷ 0.30 = £12.00 excluding VAT.</strong> This figure covers ingredients only; allow separately for waste, labour and overheads.</p>
-      <p>Use the <a href="#try-recipe">free food cost calculator above</a> with your actual supplier pack prices, or read our <a href="./food-gp-calculator">food GP calculator</a> to check your gross profit or work out a selling price from your target GP. Once you know your portion cost, use the <a href="./restaurant-menu-pricing-guide">guide to setting a menu price from your target GP</a>.</p>
+      <p>Use the <a href="#try-recipe">free food cost calculator above</a> with your actual supplier pack prices, or use the <a href="./food-gp-calculator">food GP calculator</a> to check your gross profit or work out a selling price from your target GP. Once you know your portion cost, use the <a href="./restaurant-menu-pricing-guide">guide to setting a menu price from your target GP</a>.</p>
     </section>
     <section class="seo-panel" aria-labelledby="catering-portion-example">
       <h2 id="catering-portion-example">How much does a 40-portion catering dish cost?</h2>

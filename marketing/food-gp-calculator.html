@@ -2,17 +2,17 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Food GP Calculator for UK Chefs | Mise en Price</title>
-  <meta name="description" content="Calculate food GP and food cost per portion, or work out a selling price excluding VAT from your target GP. Free for UK chefs, no account needed.">
+  <title>Free Food GP Calculator UK | Gross Profit &amp; VAT</title>
+  <meta name="description" content="Check gross profit per dish, calculate a menu price with or without 20% VAT and see how supplier price rises affect your GP. Free for UK chefs.">
   <meta name="robots" content="index, follow"><meta name="theme-color" content="#153e35">
   <link rel="canonical" href="https://miseenprice.co.uk/food-gp-calculator">
-  <meta property="og:type" content="article"><meta property="og:title" content="Food GP Calculator for UK Chefs | Mise en Price">
-  <meta property="og:description" content="Calculate food GP and food cost per portion, or work out a selling price excluding VAT from your target GP. Free for UK chefs, no account needed.">
+  <meta property="og:type" content="article"><meta property="og:title" content="Free Food GP Calculator UK | Gross Profit &amp; VAT">
+  <meta property="og:description" content="Check gross profit per dish, calculate a menu price with or without 20% VAT and see how supplier price rises affect your GP. Free for UK chefs.">
   <meta property="og:url" content="https://miseenprice.co.uk/food-gp-calculator">
   <meta property="og:image" content="https://miseenprice.co.uk/social-preview.png?v=2">
 
-  <link rel="stylesheet" href="./gp-page-redesign.css">
-  <script src="./food-gp-calculator.js?v=20261213-target-gp" defer></script>
+  <link rel="stylesheet" href="./gp-page-redesign.css?v=20261213-vat-gp">
+  <script src="./food-gp-calculator.js?v=20261213-vat-gp" defer></script>
   <link rel="stylesheet" href="./analytics.css">
   <script src="./analytics.js?v=GTM-WZXW5M6L" defer></script>
 
@@ -30,45 +30,60 @@
   </div>
 </header>
 <main id="main">
-  <section class="hero">
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <h1>Food GP calculator for UK chefs</h1>
-        <p class="lead">Know your ingredient cost per serving? Enter it alongside your selling price excluding VAT to see your food GP in pounds and as a percentage. Or set a target GP to work out a selling price.</p>
-        <p class="support">Still working out the ingredient cost? <a href="./free-recipe-costing-calculator#try-recipe">Cost a recipe from pack prices and quantities</a>.</p>
-        <a class="button-outline" href="#worked-example">See the GP formula</a>
-      </div>
-      <section class="visual gp-tool" aria-labelledby="gp-tool-title">
-        <h2 id="gp-tool-title">Check your dish</h2>
-        <div id="gp-fields" hidden>
+  <section class="hero gp-hero">
+    <div class="container">
+      <h1>Free food GP calculator for UK chefs</h1>
+      <p class="lead">Check gross profit per portion, find your menu price and see what a supplier increase costs you.</p>
+      <p class="support"><a href="./free-recipe-costing-calculator#try-recipe">Cost a recipe from pack prices</a> · <a href="#worked-example">See the GP formula</a></p>
+      <div class="visual gp-tool">
+        <section id="gp-fields" hidden aria-labelledby="gp-tool-title">
+          <h2 id="gp-tool-title">Your dish</h2>
           <label for="gp-cost">Ingredient cost per portion (£)</label>
-          <input id="gp-cost" type="number" inputmode="decimal" required min="0" step="any" value="3.60">
-          <label for="gp-price">Selling price per portion excluding VAT (£)</label>
-          <input id="gp-price" type="number" inputmode="decimal" required min="0.01" step="0.01" value="12.00">
+          <input id="gp-cost" type="number" inputmode="decimal" required min="0" max="1000000" step="0.000001" value="3.60">
+          <label for="gp-price">Selling price per portion (£)</label>
+          <input id="gp-price" type="number" inputmode="decimal" required min="0.01" max="1000000" step="0.01" value="12.00" aria-describedby="gp-basis">
+          <label class="gp-switch"><input type="checkbox" id="gp-vat"> Price includes 20% VAT</label>
+          <p class="visual-footnote" id="gp-basis">Enter the price excluding VAT. Leave unticked if no VAT applies.</p>
           <label for="gp-target">Target food GP (%)</label>
           <input id="gp-target" type="number" inputmode="decimal" min="0" max="99.9" step="0.1" value="70" aria-describedby="gp-target-note">
-          <p class="visual-footnote" id="gp-target-note">Optional. Uses ingredient cost only, independently of your current selling price. The result is rounded to the nearest penny.</p>
-        </div>
-        <noscript><p>Example using £3.60 ingredient cost, a £12 selling price excluding VAT and a 70% target GP. Enable JavaScript to enter your own figures.</p></noscript>
-        <div aria-live="polite" aria-atomic="true">
-          <p id="gp-error"></p>
-          <dl class="gp-results">
-            <div><dt>Gross profit per portion</dt><dd id="gp-cash">£8.40</dd></div>
-            <div><dt>Food GP</dt><dd id="gp-percent">70%</dd></div>
-            <div><dt>Food cost</dt><dd id="gp-food-cost">30%</dd></div>
-          </dl>
-        </div>
-        <div aria-live="polite" aria-atomic="true">
-          <dl class="gp-results"><div><dt>Price at target GP, excluding VAT</dt><dd id="gp-target-price">£12.00</dd></div></dl>
-          <p id="gp-target-message" hidden></p>
-        </div>
-        <p class="visual-footnote">Use ingredient prices on the same VAT basis. Figures exclude labour, overheads and waste.</p>
-      </section>
+          <p class="visual-footnote" id="gp-target-note">Optional. Minimum prices round up to the next penny when needed. Maximum costs round down.</p>
+          <label for="gp-rise">Extra supplier cost per portion (£)</label>
+          <input id="gp-rise" type="number" inputmode="decimal" min="0" max="1000000" step="0.000001" placeholder="Optional" aria-describedby="gp-rise-note">
+          <p class="visual-footnote" id="gp-rise-note">For a £3 increase on a pack that makes 10 servings, enter 0.30.</p>
+        </section>
+        <section class="gp-summary" aria-labelledby="gp-result-title">
+          <h2 id="gp-result-title">Your results</h2>
+          <noscript><p>Example with £3.60 ingredients and a £12 selling price excluding VAT at 70% target GP. Enable JavaScript to enter your own figures.</p></noscript>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="gp-error"></p>
+            <dl class="gp-results">
+              <div><dt>Selling price excluding VAT</dt><dd id="gp-net">£12.00</dd></div>
+              <div><dt>Gross profit per portion</dt><dd id="gp-cash">£8.40</dd></div>
+              <div class="gp-highlight"><dt>Food GP</dt><dd id="gp-percent">70%</dd></div>
+              <div><dt>Food cost</dt><dd id="gp-food-cost">30%</dd></div>
+            </dl>
+            <section id="gp-goal">
+              <h3 id="gp-goal-label">At 70% target GP</h3>
+              <dl class="gp-results">
+                <div><dt>Minimum price excluding VAT</dt><dd id="gp-target-price">£12.00</dd></div>
+                <div><dt>Minimum price with 20% VAT</dt><dd id="gp-gross">£14.40</dd></div>
+                <div><dt>Maximum ingredient cost at your selling price</dt><dd id="gp-max">£3.60</dd></div>
+              </dl>
+              <p id="gp-target-message" hidden></p>
+            </section>
+            <p id="gp-impact" hidden></p>
+          </div>
+          <p class="visual-footnote">Use ingredient costs excluding recoverable VAT. Food GP excludes labour, overheads and waste.</p>
+          <a class="button-primary" href="https://app.miseenprice.co.uk/?intent=trial">Start my 14-day free trial ↗</a>
+          <p class="visual-footnote">Build and save recipes in the app. These figures stay on this page. No card or automatic charge. £9.99/month if you subscribe.</p>
+        </section>
+      </div>
+      <div id="mep-calculator-consent-slot"></div>
     </div>
   </section>
   <div class="trust-strip"><div class="container"><span>MADE BY A WORKING CHEF</span><span>REAL RECIPE COSTING</span><span>FREE TOOL, NO SIGN-UP</span><span>14-DAY FULL-APP TRIAL</span></div></div>
   <section class="container section" id="worked-example">
-    <div class="section-heading"><p class="eyebrow dark">THE NUMBERS, MADE SIMPLE</p><h2>Read your food GP result</h2><p>Subtract the ingredient cost from your ex-VAT selling price. Divide the result by that selling price and multiply by 100 for food GP percentage.</p></div>
+    <div class="section-heading"><p class="eyebrow dark">THE NUMBERS, MADE SIMPLE</p><h2>How to calculate food GP</h2><p>If your menu price includes 20% VAT, divide it by 1.20 first. For example, £14.40 becomes £12. Subtract the ingredient cost from your ex-VAT selling price. Divide the result by that selling price and multiply by 100 for food GP percentage.</p></div>
     <div class="stat-grid">
       <article class="stat"><span class="stat-index">01 / SELLING PRICE</span><strong>£12.00</strong><p>Price per portion excluding VAT</p></article>
       <article class="stat"><span class="stat-index">02 / INGREDIENT COST</span><strong>£3.60</strong><p>Actual ingredients used per portion</p></article>
@@ -82,7 +97,7 @@
     <div class="section-heading"><p class="eyebrow dark">YOUR KITCHEN, YOUR NUMBERS</p><h2>What happens when <em>costs change?</em></h2><p>Every supplier increase can affect your GP. Learn how to price a dish and protect its ingredient margin.</p></div>
     <div class="insight-grid">
       <article class="insight"><div class="insight-icon" aria-hidden="true">%</div><h3>GP vs food cost</h3><p>Food cost percentage is ingredient cost divided by selling price. With a 30% food cost, ingredient-based GP is 70%.</p></article>
-      <article class="insight"><div class="insight-icon" aria-hidden="true">£</div><h3>Price for target GP</h3><p>Divide ingredient cost per portion by (1 − target GP decimal). £3 cost at 75% target GP gives a £12 ex-VAT selling price. Use the <a href="./restaurant-menu-pricing-guide">restaurant menu pricing guide</a> to check that price in practice.</p></article>
+      <article class="insight"><div class="insight-icon" aria-hidden="true">£</div><h3>Price for target GP</h3><p>Divide ingredient cost per portion by (1 − target GP decimal). At £4 cost and 70% GP, the minimum is £13.34 excluding VAT or £16.00 including 20% VAT. Each minimum is calculated before rounding. Use the <a href="./restaurant-menu-pricing-guide">restaurant menu pricing guide</a> to check that price in practice.</p></article>
       <article class="insight"><div class="insight-icon" aria-hidden="true">↗</div><h3>Keep recipes current</h3><p>Re-cost dishes when supplier prices rise. The full app lets confirmed price-book changes feed into linked recipes.</p></article>
     </div>
     <div class="catering-note"><div><strong>Costing for events and catering?</strong><p>Work out the full ingredient batch cost, divide by portions or covers and then allow separately for staff, transport, equipment and wastage.</p></div><a href="./catering-recipe-costing">Read the catering costing guide <span aria-hidden="true">→</span></a></div>

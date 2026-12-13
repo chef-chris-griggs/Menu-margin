@@ -37,3 +37,32 @@
 .gp-results div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
 .gp-results dd { margin: 0; font-weight: 750; overflow-wrap: anywhere; }
 #gp-error:empty { display: none; }
+
+.gp-hero { padding-block: 24px 44px; }
+.gp-hero h1 { font-size: clamp(32px, 4vw, 52px); letter-spacing: -.04em; margin: 0 0 12px; }
+.gp-hero .lead, .gp-hero .support { max-width: none; margin: 8px 0; font-size: 17px; }
+.gp-tool { display: grid; grid-template-columns: 1fr 1.12fr; padding: 0; margin-top: 20px; }
+.gp-tool section { min-width: 0; }
+#gp-fields, .gp-summary { padding: clamp(16px, 2.4vw, 32px); }
+.gp-summary { background: #f4faf6; border-radius: 22px; }
+.gp-summary:only-child, #gp-fields[hidden] + .gp-summary { grid-column: 1 / -1; }
+.gp-tool h2, .gp-tool h3 { margin: 0; }
+.gp-tool label { margin: .6rem 0 .25rem; line-height: 1.35; }
+.gp-tool .gp-switch { display: flex; gap: 10px; align-items: center; cursor: pointer; margin: 4px 0 0; min-height: 44px; }
+#gp-vat { width: 21px; height: 21px; margin: 0; accent-color: var(--green); }
+.gp-tool .visual-footnote { text-align: left; color: #415d50; margin: 6px 0; font-size: 14px; line-height: 1.4; }
+.gp-results { margin: 8px 0 14px; font-variant-numeric: tabular-nums; }
+.gp-results div { padding: 7px 0; line-height: 1.35; }
+.gp-results dt { flex: 1 1 12rem; }
+.gp-results dd { margin-left: auto; }
+.gp-results .gp-highlight { background: var(--green); color: white; padding: 10px; border-radius: 8px; font-size: 20px; font-weight: 700; }
+.gp-tool .button-primary { width: 100%; margin: 10px 0 2px; }
+#gp-impact, #gp-target-message { padding: 12px; background: #e1efe5; border-radius: 8px; }
+#gp-error { color: #902d17; }
+#mep-calculator-consent-slot .mep-cookie-banner { position: static; margin: 14px 0 0; box-shadow: none; }
+@media(max-width: 800px) {
+  .gp-tool { grid-template-columns: 1fr; max-width: 560px; }
+  .gp-hero .container { max-width: 560px; }
+  .gp-hero .support { font-size: 14px; }
+  .gp-results dt { flex-basis: 60%; }
+}
