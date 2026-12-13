@@ -1,15 +1,74 @@
 'use strict';
 const rows=document.getElementById('ingredientRows'),money=n=>'£'+n.toFixed(2);
 const examples=[['Tomatoes','2','kg','5','kg','8.00'],['Onions','0.5','kg','5','kg','5.00'],['Vegetable stock','1','l','2','l','3.00']];
-function addRow(data=['','1','kg','1','kg','0']){const row=document.createElement('div');row.className='demo-ingredient';const fields=[['Ingredient','text',data[0]],['Used','number',data[1]],['Unit','select',data[2]],['Pack size','number',data[3]],['Pack unit','select',data[4]],['Pack price (£)','number',data[5]]];fields.forEach(([label,type,value],index)=>{const wrapper=document.createElement('label');wrapper.textContent=label;let el;if(type==='select'){el=document.createElement('select');['g','kg','ml','l','each'].forEach(u=>{const option=document.createElement('option');option.value=u;option.textContent=u;el.append(option)})}else{el=document.createElement('input');el.type=type;if(type==='number'){el.min=index===5?'0':'0.000001';el.step='any'}else el.maxLength=100}el.value=value;el.addEventListener('input',calculate);el.addEventListener('change',calculate);wrapper.append(el);row.append(wrapper)});const remove=document.createElement('button');remove.type='button';remove.className='demo-secondary demo-remove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove ingredient');remove.addEventListener('click',()=>{row.remove();calculate()});row.append(remove);rows.append(row);calculate()}
+function addRow(data=['','1','kg','1','kg','0']){const row=document.createElement('div');row.className='demo-ingredient';const fields=[['Ingredient','text',data[0]],['Used','number',data[1]],['Unit','select',data[2]],['Pack size','number',data[3]],['Pack unit','select',data[4]],['Pack price (£)','number',data[5]]];fields.forEach(([label,type,value],index)=>{const wrapper=document.createElement('label');wrapper.textContent=label;let el;if(type==='select'){el=document.createElement('select');['g','kg','ml','l','each'].forEach(u=>{const option=document.createElement('option');option.value=u;option.textContent=u;el.append(option)})}else{el=document.createElement('input');el.type=type;if(type==='number'){el.inputMode='decimal';el.min=index===5?'0':'0.000001';el.step='any'}else el.maxLength=100}el.value=value;el.addEventListener('input',calculate);el.addEventListener('change',calculate);wrapper.append(el);row.append(wrapper)});const remove=document.createElement('button');remove.type='button';remove.className='demo-secondary demo-remove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove ingredient');remove.addEventListener('click',()=>{row.remove();calculate()});row.append(remove);rows.append(row);calculate()}
 function toBase(q,u){return q*({kg:1000,g:1,l:1000,ml:1,each:1}[u]||NaN)}
 function family(u){return ['kg','g'].includes(u)?'weight':['l','ml'].includes(u)?'volume':'each'}
+// The comparison belongs only to the standalone calculator. The saved draft
+// and the copy button always use the original pack prices.
+const startDish = document.getElementById('startDish');
+const portionJump = document.getElementById('portionJump');
+const comparison = document.getElementById('comparePack');
+const comparisonItem = document.getElementById('compareIngredient');
+const comparisonPrice = document.getElementById('comparePrice');
+const comparisonResult = document.getElementById('compareImpact');
+let selectedRow;
+
+function refreshComparison(items, portion, portions, sell, error) {
+  if (!comparison) return;
+  portionJump.hidden = false;
+  portionJump.textContent = error ? 'Check entries ↓' : money(portion) + ' per portion ↓';
+  comparison.hidden = Boolean(error);
+  comparisonResult.textContent = '';
+  if (error) return;
+
+  const selected = items.find(item => item.row === selectedRow) || items[0];
+  if (selected.row !== selectedRow) {
+    comparisonPrice.value = '';
+    selectedRow = selected.row;
+  }
+  // Keep the selection attached to the ingredient when other rows are removed.
+  if (comparisonItem.options.length !== items.length ||
+      items.some((item, i) => comparisonItem.options[i].text !== item.label)) {
+    comparisonItem.replaceChildren(...items.map(item => new Option(item.label)));
+  }
+  comparisonItem.selectedIndex = items.indexOf(selected);
+  if (!comparisonPrice.validity.valid) {
+    comparisonResult.textContent = 'Enter a pack price of £0 or more in whole pennies.';
+    return;
+  }
+  if (comparisonPrice.value === '') return;
+  const change = (comparisonPrice.valueAsNumber - selected.price) * selected.packs / portions;
+  const revised = portion + change;
+  const hundred = Math.abs(change) * 100;
+  if (!Number.isFinite(hundred) || !Number.isFinite(revised)) {
+    comparisonResult.textContent = 'Check the price and pack quantities.';
+    return;
+  }
+  // Multiply first so a fraction of a penny per plate still counts.
+  const difference = change === 0 ? 'No change' :
+    (hundred < 0.005 ? 'Less than £0.01' : money(hundred)) + (change > 0 ? ' more' : ' less');
+  comparisonResult.textContent = difference + ' across 100 portions. New cost per portion ' +
+    money(revised) + (sell > 0 ? '. Food GP at the same selling price ' +
+      ((sell - revised) / sell * 100).toFixed(1) + '%' : '') + '.';
+}
+
+if (comparison) {
+  comparisonItem.addEventListener('change', () => {
+    selectedRow = rows.children[comparisonItem.selectedIndex];
+    comparisonPrice.value = '';
+    calculate();
+  });
+  comparisonPrice.addEventListener('input', calculate);
+}
+
 function calculate(){
   const portionsField=document.getElementById('portions'),sellField=document.getElementById('sellPrice');
   const portions=Number(portionsField.value),sell=Number(sellField.value);
   const hasPrice=sell>0;
   let total=0,error='';
   const list=[...rows.children];
+  const items=[];
   if(!portionsField.value.trim()||!Number.isInteger(portions)||portions<1)error='Enter a valid portion count.';
   if(sellField.validity.badInput||!Number.isFinite(sell)||sell<0)error='Enter a valid selling price or leave it blank.';
   if(!list.length)error='Add at least one ingredient.';
@@ -20,7 +79,9 @@ function calculate(){
       error='Complete each ingredient with positive quantities and a non-negative pack price.';break;
     }
     if(family(unit)!==family(packUnit)){error='Ingredient and pack units must match (weight, volume or each).';break;}
-    total+=toBase(u,unit)/toBase(p,packUnit)*c;
+    const packs = toBase(u,unit)/toBase(p,packUnit);
+    total += packs*c;
+    if (comparison) items.push({row, packs, price:c, label:name.trim()+' ('+money(c)+')'});
   }
   if(!Number.isFinite(total))error='Check your quantities and pack prices.';
   const portion=total/portions,gp=sell-portion;
@@ -35,6 +96,7 @@ function calculate(){
   if(foodCostPercent)foodCostPercent.textContent=error||!hasPrice?'—':(portion/sell*100).toFixed(1)+'%';
   const priceHint=document.getElementById('demoPriceHint');
   if(priceHint)priceHint.hidden=Boolean(error)||hasPrice;
+  refreshComparison(items, portion, portions, sell, error);
 }
 document.getElementById('addIngredient').addEventListener('click',()=>{
   addRow();
@@ -222,6 +284,35 @@ if(loadSoupExample){
   form.addEventListener('click',event=>{
     if(event.target.closest('#addIngredient,.demo-remove'))markEdited();
   },true);
+  if (startDish) {
+    startDish.hidden = false;
+    startDish.addEventListener('click', () => {
+      if (edited && !window.confirm('Clear your current entries and start a new dish?')) return;
+      const recipe = document.getElementById('recipeName');
+      recipe.value = '';
+      recipe.placeholder = 'Name your dish';
+      portions.value = '1';
+      sellPrice.value = '';
+      rows.replaceChildren();
+      comparison.open = false;
+      comparisonPrice.value = '';
+      addRow(['', '', 'g', '', 'kg', '']);
+      clearExampleLabels();
+      status.textContent = 'Enter your first ingredient. Change the portion count for a batch.';
+      document.getElementById('demoAddStatus').textContent = '';
+      edited = false;
+      recipe.focus();
+    });
+  }
+  function clearExampleLabels() {
+    for (const preset of presets.values()) {
+      const label = document.getElementById(preset.statusId);
+      if (label) label.hidden = true;
+    }
+    document.getElementById('dishTransferStatus').textContent = '';
+    document.getElementById('copyDemoStatus').textContent = '';
+    document.getElementById('recipeCopyFallback')?.remove();
+  }
   const measure=text=>text.match(/^(\d+(?:\.\d+)?)\s+(g|kg|ml|l|each)$/)?.slice(1);
   const price=text=>text?.trim().match(/^£(\d+(?:\.\d{2})?)$/)?.[1];
   const samplePortions=document.getElementById('soup-example-portions')?.textContent.trim();
@@ -236,6 +327,8 @@ if(loadSoupExample){
     loadSoupExample.hidden=false;
     loadSoupExample.addEventListener('click',()=>{
       if(edited&&!window.confirm('Replace your calculator entries with the 20-portion soup example?'))return;
+      clearExampleLabels();
+      if (comparison) comparison.open = false;
       document.getElementById('recipeName').value='Tomato soup, bread and butter';
       portions.value=samplePortions;
       sellPrice.value=samplePrice;

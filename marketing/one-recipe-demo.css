@@ -15,3 +15,46 @@
 @media(max-width:620px){.demo-cta{padding:20px}.demo-cta #carryDish{display:block;width:100%;min-height:44px}}
 
 @media(max-width:480px){#mep-calculator-consent-slot .mep-cookie-banner{position:static;margin:14px 0 0;z-index:auto;box-shadow:none}}
+
+/* Standalone recipe calculator. Keep the example and personal entry paths adjacent. */
+#try-recipe:has(#startDish) { margin-inline: auto; padding: 26px 16px 44px; }
+#calculator-demo-title { font-size: clamp(30px, 4.2vw, 52px); margin: 0 0 10px; }
+#calculator-demo-title + .lead { font-size: 17px; margin: 0 0 18px; }
+.recipe-start { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.recipe-start button, .recipe-start a { border-radius: 10px; padding: 11px 16px; min-height: 46px; font: 700 16px/1.45 system-ui,sans-serif; cursor: pointer; }
+#startDish { border: 0; background: #153e35; color: white; }
+#portionJump { background: #e7f4e8; color: #153e35; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.recipe-start + form { margin-top: 18px; }
+.recipe-start + form input, .recipe-start + form select { font-size: 16px; min-height: 46px; }
+.recipe-start + form label, .recipe-start + form .demo-metrics > div { min-width: 0; overflow-wrap: anywhere; }
+.recipe-start + form .demo-ingredient { grid-template-columns: minmax(0,2fr) repeat(4,minmax(0,1fr)) minmax(0,1.25fr) auto; }
+#recipeResults { scroll-margin-top: 12px; }
+#recipeResults h2 { margin-bottom: 16px; }
+#comparePack { border-top: 1px solid #a6c1b0; margin-top: 16px; }
+#comparePack summary { font-weight: 750; padding: 14px 0; cursor: pointer; }
+#comparePack p { margin: 0 0 12px; }
+.pack-fields { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: end; }
+#compareImpact:not(:empty) { margin: 14px 0 0; background: white; padding: 12px; border-radius: 10px; font-weight: 650; overflow-wrap: anywhere; }
+#try-recipe:has(#startDish) .demo-cta :is(h2,p,a) { color: #fff; }
+#try-recipe .demo-cta #carryDish { color: #153e35; }
+@media(max-width:900px) {
+  .recipe-start + form .demo-ingredient { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 16px 0; }
+  .recipe-start + form .demo-ingredient label:first-child { grid-column: 1 / -1; }
+  .recipe-start + form .demo-remove { grid-column: 2; min-height: 46px; }
+  .recipe-start + form .demo-ingredient label { font-size: 14px; }
+}
+@media(max-width:600px) {
+  #try-recipe:has(#startDish) { padding: 18px 12px 32px; }
+  .recipe-start > * { flex: 1 1 120px; text-align: center; }
+  .recipe-start button, .recipe-start a { padding: 11px 6px; font-size: 15px; }
+  .recipe-start + form .demo-grid { gap: 10px; align-items: end; }
+  .recipe-start + form .demo-grid label { font-size: 14px; }
+  .recipe-start + form .demo-ingredient { border-radius: 12px; background: #f4f8f5; padding: 12px; margin-top: 12px; }
+  .recipe-start + form :is(input,select) { margin-top: 4px; padding: 9px; }
+  #recipeResults { padding: 16px; }
+  #recipeResults .demo-metrics { gap: 12px; }
+  #recipeResults .demo-metrics div { gap: 2px; }
+  #recipeResults .demo-metrics strong { font-size: 21px; }
+  #recipeResults .demo-metrics span { font-size: 14px; }
+  .pack-fields { grid-template-columns: minmax(0,1fr); }
+}
