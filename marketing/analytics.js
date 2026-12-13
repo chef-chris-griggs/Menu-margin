@@ -178,31 +178,57 @@
         allowed = false; window['ga-disable-' + measurementId] = true; clearAnalyticsCookies(); location.reload();
       } else if (choice === 'accepted') { allowed = true; banner.hidden = true; loadTag(); }
     });
+    // Fixed labels only. Never send field values, visible results or link URLs.
+    const tools = new Map([
+      ['/free-recipe-costing-calculator', 'one_recipe'],
+      ['/food-gp-calculator', 'food_gp'],
+      ['/price-per-100g-calculator', 'pack_price']
+    ]);
+    const validPack = key => ['price-', 'weight-'].every(prefix =>
+      document.getElementById(prefix + key)?.validity.valid);
     document.addEventListener('input', e => {
-      if (!(e.target instanceof Element) || !e.target.closest('#demoForm')) return;
-      if (allowed && !usedCalculator) {
-        usedCalculator = true; event('calculator_interaction', {calculator: 'one_recipe'});
+      const field = e.target;
+      if (!allowed || !loaded || !(field instanceof Element)) return;
+      const root = field.closest('#demoForm, #gp-fields, #packs');
+      if (!root) return;
+      const calculator = root.id === 'demoForm' ? 'one_recipe' :
+        root.id === 'gp-fields' ? 'food_gp' : 'pack_price';
+      if (!usedCalculator) {
+        usedCalculator = true;
+        event('calculator_interaction', {calculator});
       }
-      // Count a usable result only after a real numeric/ingredient edit, never
-      // from the example prefill or the visitor merely opening the page.
-      const editedCalculation = e.target.matches('#sellPrice, #portions') ||
-        Boolean(e.target.closest('#ingredientRows'));
-      if (allowed && !sawValidCalculatorResult && editedCalculation) {
-        // Calculator input listeners update the result during the same event.
-        // Check after those listeners have run, so this event represents a
-        // valid user-edited calculation rather than the initial example.
-        queueMicrotask(() => {
-          if (!allowed || sawValidCalculatorResult ||
-              !document.getElementById('portionCost')?.hasAttribute('data-valid-cost')) return;
+      if (sawValidCalculatorResult) return;
+      // Only count a calculation after an edit. Ignore prefilled results,
+      // edits to a recipe name, and untouched valid packs beside invalid ones.
+      queueMicrotask(() => {
+        if (!allowed || !loaded || sawValidCalculatorResult) return;
+        let valid = false;
+        if (calculator === 'one_recipe') {
+          valid = (field.matches('#sellPrice, #portions') || field.closest('#ingredientRows')) &&
+            document.getElementById('portionCost')?.hasAttribute('data-valid-cost');
+        } else if (calculator === 'food_gp') {
+          valid = !root.hidden && !root.querySelector('input:invalid') &&
+            document.getElementById('gp-percent')?.textContent.includes('%') &&
+            (field.id !== 'gp-rise' && field.id !== 'gp-target' || field.value !== '');
+        } else {
+          const key = field.id === 'serving' ? null : field.id.slice(-1);
+          valid = !root.hidden && document.getElementById('serving')?.validity.valid &&
+            (key ? validPack(key) : validPack('a') || validPack('b'));
+        }
+        if (valid) {
           sawValidCalculatorResult = true;
-          event('calculator_result_viewed', {calculator: 'one_recipe'});
-        });
-      }
+          event('calculator_result_viewed', {calculator});
+        }
+      });
     });
     document.addEventListener('click', e => {
       const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
       if (!a) return;
       const url = new URL(a.href, location.href);
+      const destination = tools.get(url.pathname);
+      if (destination && url.origin === location.origin && url.pathname !== location.pathname) {
+        event('calculator_link_click', {destination});
+      }
       if (url.hostname === 'app.miseenprice.co.uk' && url.pathname === '/') {
         const trialLink = url.searchParams.get('intent') === 'trial';
         if (trialLink) {

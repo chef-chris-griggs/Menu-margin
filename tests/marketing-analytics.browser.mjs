@@ -119,6 +119,33 @@ async function run(engine, width) {
     check((await resultEvents()).length === 0, 'Invalid cost-only edits do not count');
     await page.locator('#portions').fill('1');
     check((await resultEvents()).length === 1 && (await page.locator('#portionCost').textContent()) === '£0.00', 'A valid zero portion cost counts');
+    // A result for another pack, or a prefilled GP example, is not user activity.
+    for (const [slug, selector, calculator] of [
+      ['price-per-100g-calculator', '#weight-a', 'pack_price'],
+      ['food-gp-calculator', '#gp-price', 'food_gp']
+    ]) {
+      await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'rejected',at:Date.now()})), key);
+      await page.goto(origin + '/' + slug);
+      await page.locator(selector).fill('123.45');
+      check(!(await page.evaluate(() => window.dataLayer)), slug + ' rejection blocks measurement');
+      await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'accepted',at:Date.now()})), key);
+      await page.goto(origin + '/' + slug + '?utm_source=test_source');
+      check((await resultEvents()).length === 0, slug + ' example is not a result');
+      await page.locator(selector).fill('0');
+      check((await resultEvents()).length === 0, slug + ' invalid number must not count');
+      await page.locator(selector).fill('123.45');
+      await page.locator(selector).fill('543.21');
+      const results = await resultEvents();
+      check(results.length === 1 && results[0][2].calculator === calculator, slug + ' counts one valid edit');
+      await page.locator('a[href="./free-recipe-costing-calculator#try-recipe"]').first().evaluate(a => {
+        a.addEventListener('click', e => e.preventDefault(), {once:true});
+        a.click();
+      });
+      const events = await page.evaluate(()=>window.dataLayer.filter(a=>a[0]==='event').map(a=>Array.from(a)));
+      check(events.filter(e=>e[1]==='calculator_interaction' && e[2].calculator===calculator).length===1, slug + ' one interaction');
+      check(events.filter(e=>e[1]==='calculator_link_click' && e[2].destination==='one_recipe').length===1, slug + ' recipe link');
+      check(!/123\.45|543\.21|test_source|try-recipe/.test(JSON.stringify(events)), slug + ' no entered values or links in event payloads');
+    }
     // On a new opted-in page load, ensure other values and duplicate input
     // never become GA4 page location parameters.
     await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'accepted',at:Date.now()})), key);
