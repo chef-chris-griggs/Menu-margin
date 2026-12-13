@@ -15,6 +15,7 @@ assert(robots.includes(`Sitemap: ${origin}/sitemap.xml`), 'robots.txt sitemap mi
 // These pages intentionally share their visible search metadata with WebPage markup.
 const sharedWebPageMetadata = new Set([
   'free-recipe-costing-calculator.html',
+  'price-per-100g-calculator.html',
   'recipe-scanning-for-chefs.html',
   'what-is-menu-costing.html',
 ]);
@@ -105,3 +106,20 @@ assert(!/href="#"/.test(homepage), 'Homepage contains empty-fragment links; use 
 console.log(`SEO checks passed for ${urls.length} sitemap pages, canonicals, titles, descriptions, H1s, and robots.txt`);
 
 await import('./check-app-seo.mjs');
+
+// The pack tool should be discoverable from both search and related pages.
+assert(urls.includes(origin + '/price-per-100g-calculator'));
+for (const page of ['index', 'restaurant-supplier-price-tracking', 'free-recipe-costing-calculator']) {
+  assert(readFileSync(join(root, page + '.html'), 'utf8').includes('href="./price-per-100g-calculator"'),
+    page + ' needs a working link to the pack comparison');
+}
+const guide = readFileSync(join(root, 'restaurant-menu-pricing-guide.html'), 'utf8');
+const prices = guide.match(/<table id="menu-targets">([\s\S]*?)<\/table>/)?.[1] || '';
+const targets = Array.from(prices.matchAll(/<th scope="col">(\d+)% GP<\/th>/g), m=>Number(m[1]));
+assert.deepEqual(targets, [65,70,75]);
+const examples = Array.from(prices.matchAll(/<tr><th scope="row">(.+?)<\/tr>/g), m=>m[1]);
+assert.equal(examples.length, 6);
+for (const example of examples) {
+  const [cost, ...minimums] = Array.from(example.matchAll(/£(\d+\.\d{2})/g), m=>Math.round(Number(m[1])*100));
+  assert.deepEqual(minimums, targets.map(target=>Math.ceil(cost * 100 / (100-target))));
+}

@@ -130,6 +130,33 @@ async function run(browserType,viewport) {
     const width=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
     check(width.scroll<=width.client+2,'horizontal overflow at '+viewport.width+'px: '+JSON.stringify(width));
     check(errors.length===0,'browser JS errors: '+errors.join(' | '));
+    const packs = await browser.newPage({viewport});
+    try {
+      await packs.addInitScript(()=>localStorage.setItem('mep-analytics-consent-v1',JSON.stringify({value:'rejected',at:Date.now()})));
+      await packs.goto(origin+'/price-per-100g-calculator');
+      const read = id=>packs.locator('#'+id).textContent();
+      const fillPack = (id, value)=>packs.locator('#'+id).fill(value);
+      check(await read('hundred-a')==='£0.60' && await read('kilo-b')==='£6.80', 'mixed kg and g pack costs');
+      check(await read('each-b')==='£0.51' && (await read('pack-result')).includes('£6.00 over 100'), 'mushroom cost over 100 pies');
+      await fillPack('price-b','15');
+      check((await read('pack-result')).includes('same per gram'), 'equal rates must tie');
+      await fillPack('price-b','14.99');
+      check((await read('pack-result')).includes('Pack B costs less. You save £0.03'), 'compare small savings before rounding');
+      await fillPack('weight-a','0');
+      check(await read('hundred-a')==='–' && await read('warning-a') && !(await read('pack-result')).includes('save'), 'zero weight must clear stale results');
+      await packs.locator('#clear-packs').click();
+      await fillPack('price-a','4.50');
+      await fillPack('weight-a','750');
+      check(await read('kilo-a')==='£6.00' && await read('each-a')==='£0.60', 'single pack calculation');
+      await fillPack('price-a','0.01');
+      await fillPack('weight-a','200');
+      check(await read('hundred-a')==='£0.01', 'round half a penny up');
+      await fillPack('serving','');
+      check(await read('each-a')==='–' && await read('kilo-a')==='£0.05','blank serving retains pack price');
+      check(await packs.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2), 'pack calculator overflows');
+      await packs.getByRole('link',{name:'Open the free recipe costing calculator'}).click();
+      check(await packs.locator('#demoForm').isVisible(), 'pack comparison must lead to full calculator');
+    } finally { await packs.close(); }
     const seoPages = [
       'free-recipe-costing-calculator.html',
       'restaurant-menu-pricing-guide.html',
