@@ -332,6 +332,29 @@ async function run(browserType,viewport) {
         } else if (slug === 'catering-recipe-costing.html') {
           check(await seo.locator('a[href="./free-recipe-costing-calculator#try-recipe"]').count()>=2,slug+' both calculator actions must reach the dedicated page');
           check(await seo.locator('a[href="./#try-recipe"]').count()===0,slug+' legacy homepage calculator link remains');
+          const value = id => seo.locator('#event-'+id).textContent();
+          const field = id => seo.locator('#event-'+id);
+          check(await field('cost').isVisible() && (await field('cost').boundingBox()).y < viewport.height, 'catering inputs should be in view');
+          check(await value('per-head')==='£4.00' && await value('price')==='£16.00' &&
+                await value('sales')==='£640.00' && await value('profit')==='£480.00','40 guest buffet must match published figures');
+          await field('guests').fill('32');
+          check(await value('per-head')==='£5.00' && await value('price')==='£20.00','lower covers must reprice buffet');
+          await field('guests').fill('40');
+          await field('target').fill('70');
+          check(await value('price')==='£13.34' && await value('sales')==='£533.60','round selling price up before totalling');
+          await field('cost').fill('100');
+          await field('guests').fill('3');
+          check(await value('price')==='£111.12','avoid rounding ingredient cost first');
+          for (const [key, bad] of [['cost','0'],['cost','2.001'],['guests','0'],['guests','2.5'],['target','-1'],['target','100']]) {
+            await field('reset').click();
+            await field(key).fill(bad);
+            check(await field('output').isHidden() && await field('message').isVisible(),'invalid '+key+' must hide stale results');
+          }
+          await field('clear').click();
+          check(await field('output').isHidden() && await field('cost').inputValue()==='', 'clear example');
+          await field('reset').click();
+          check(await value('price')==='£16.00' && await field('output').isVisible(), 'load example');
+          check(await seo.locator('.event-next a').getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial','catering trial route must exclude event values');
         } else {
           check(await seo.locator('a[href="./free-recipe-costing-calculator#try-recipe"]').count()>=1,slug+' free calculator link missing');
         }

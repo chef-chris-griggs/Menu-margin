@@ -122,7 +122,8 @@ async function run(engine, width) {
     // A result for another pack, or a prefilled GP example, is not user activity.
     for (const [slug, selector, calculator] of [
       ['price-per-100g-calculator', '#weight-a', 'pack_price'],
-      ['food-gp-calculator', '#gp-price', 'food_gp']
+      ['food-gp-calculator', '#gp-price', 'food_gp'],
+      ['catering-recipe-costing', '#event-cost', 'catering']
     ]) {
       await page.evaluate(key => localStorage.setItem(key, JSON.stringify({value:'rejected',at:Date.now()})), key);
       await page.goto(origin + '/' + slug);
@@ -141,7 +142,16 @@ async function run(engine, width) {
         a.addEventListener('click', e => e.preventDefault(), {once:true});
         a.click();
       });
+      if (calculator === 'catering') {
+        await page.locator('.event-next a').evaluate(a => {
+          a.addEventListener('click', e=>e.preventDefault(), {once:true});
+          a.click();
+        });
+      }
       const events = await page.evaluate(()=>window.dataLayer.filter(a=>a[0]==='event').map(a=>Array.from(a)));
+      if (calculator === 'catering') {
+        check(events.filter(e=>e[1]==='trial_cta_click' && e[2].cta_location==='catering_result').length===1,'measure catering trial intent once');
+      }
       check(events.filter(e=>e[1]==='calculator_interaction' && e[2].calculator===calculator).length===1, slug + ' one interaction');
       check(events.filter(e=>e[1]==='calculator_link_click' && e[2].destination==='one_recipe').length===1, slug + ' recipe link');
       check(!/123\.45|543\.21|test_source|try-recipe/.test(JSON.stringify(events)), slug + ' no entered values or links in event payloads');

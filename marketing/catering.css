@@ -1,0 +1,31 @@
+.event-intro{padding-top:clamp(18px,4vw,46px)}
+.event-intro h1{margin:8px 0 14px;max-width:1000px;font-size:clamp(32px,4.6vw,54px)}
+.event-intro p{max-width:760px;margin:0 0 16px;font-size:18px}
+.event-intro .premium-eyebrow{margin:0;font-size:13px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:#176c45}
+#event-calculator{background:#edf6ee;border:1px solid #dbe8de;border-radius:22px;display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,4vw,56px);padding:clamp(18px,3vw,36px);margin:24px 0 16px}
+#event-calculator[hidden],#event-calculator [hidden]{display:none}
+#event-calculator h2{font-size:26px;margin:0 0 8px}
+#event-calculator p,.event-next p{font-size:16px;line-height:1.5;margin:6px 0}
+#event-fields label{display:block;font-size:16px;font-weight:650;margin:13px 0 5px}
+#event-fields input{display:block;width:100%;min-width:0;border-radius:8px;background:white;border:1px solid #72907d;padding:11px 13px;color:#103b2e;font:inherit;font-weight:600;font-size:18px;line-height:1.3}
+#event-fields button{cursor:pointer;color:#135636;text-decoration:underline;text-underline-offset:4px;font:inherit;font-weight:600;background:transparent;padding:0;border:0}
+#event-fields :is(input,button):focus-visible{outline:3px solid #176c45;outline-offset:3px}
+#event-fields #event-reset{font-size:15px;padding:13px 0 0}
+.event-quote{background:#103b2e;color:white;border-radius:15px;padding:clamp(18px,3vw,30px);overflow-wrap:anywhere}
+#event-calculator .event-quote h2,#event-calculator .event-quote p{color:white}
+#event-calculator .event-quote p{color:#d9f1e3;font-size:15px}
+#event-output{margin:12px 0 15px}
+#event-output div{border-top:1px solid #ffffff42;padding:8px 0}
+#event-output dt{font-size:15px;color:#d9f1e3}
+#event-output dd{margin:0;font-size:clamp(21px,2.4vw,29px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+#event-output #event-price{color:#bcf3b7}
+#event-message:empty{display:none}
+.event-next{display:flex;gap:18px;align-items:center;justify-content:space-between;border:1px solid #dbe8de;border-radius:16px;padding:20px}
+.event-next .seo-button{flex-shrink:0}
+#mep-calculator-consent-slot .mep-cookie-banner{position:static;margin:12px 0;box-shadow:none}
+@media(max-width:760px){
+  #event-calculator{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:16px}
+  .event-intro p{font-size:16px}
+  .event-next{display:block}
+  .event-next .seo-button{margin-top:10px}
+}

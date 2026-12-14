@@ -182,17 +182,18 @@
     const tools = new Map([
       ['/free-recipe-costing-calculator', 'one_recipe'],
       ['/food-gp-calculator', 'food_gp'],
-      ['/price-per-100g-calculator', 'pack_price']
+      ['/price-per-100g-calculator', 'pack_price'],
+      ['/catering-recipe-costing', 'catering']
     ]);
     const validPack = key => ['price-', 'weight-'].every(prefix =>
       document.getElementById(prefix + key)?.validity.valid);
     document.addEventListener('input', e => {
       const field = e.target;
       if (!allowed || !loaded || !(field instanceof Element)) return;
-      const root = field.closest('#demoForm, #gp-fields, #packs');
+      const root = field.closest('#demoForm, #gp-fields, #packs, #event-fields');
       if (!root) return;
       const calculator = root.id === 'demoForm' ? 'one_recipe' :
-        root.id === 'gp-fields' ? 'food_gp' : 'pack_price';
+        root.id === 'gp-fields' ? 'food_gp' : root.id === 'event-fields' ? 'catering' : 'pack_price';
       if (!usedCalculator) {
         usedCalculator = true;
         event('calculator_interaction', {calculator});
@@ -206,6 +207,10 @@
         if (calculator === 'one_recipe') {
           valid = (field.matches('#sellPrice, #portions') || field.closest('#ingredientRows')) &&
             document.getElementById('portionCost')?.hasAttribute('data-valid-cost');
+        } else if (calculator === 'catering') {
+          valid = field.matches('input') && !root.querySelector('input:invalid') &&
+            document.getElementById('event-output')?.hidden === false &&
+            document.getElementById('event-price')?.textContent.startsWith('£');
         } else if (calculator === 'food_gp') {
           valid = !root.hidden && !root.querySelector('input:invalid') &&
             document.getElementById('gp-percent')?.textContent.includes('%') &&
@@ -235,7 +240,8 @@
           // All free-trial CTAs lead to signup-first presentation; sign-in
           // links keep their original destinations. No identity information
           // or recipe values are added to the URL.
-          const location = a.closest('.homepage-hero, .hero') ? 'hero' :
+          const location = a.closest('.event-next') ? 'catering_result' :
+            a.closest('.homepage-hero, .hero') ? 'hero' :
             a.closest('.homepage-demo, .demo-cta') ? 'calculator' : 'other';
           // Record trial intent first, before a navigation can interrupt queued
           // analytics events. This is not a signup or verified trial start.
