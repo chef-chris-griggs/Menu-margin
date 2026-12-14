@@ -367,6 +367,15 @@ async function run(browserType,viewport) {
     // Follow the real street-food CTA and verify the worked figures stay editable.
     const fries = await browser.newPage({viewport});
     await fries.goto(origin+'/food-truck-menu-costing', {waitUntil:'domcontentloaded'});
+    const burger = await browser.newPage({viewport});
+    try {
+      await burger.goto(origin+'/food-truck-menu-costing');
+      const hero = burger.locator('.premium-hero');
+      check(await hero.getByRole('link',{name:'Cost a different dish free'}).getAttribute('href')==='./free-recipe-costing-calculator#try-recipe', 'keep a direct route to the general calculator');
+      await hero.getByRole('link',{name:'Cost a burger with your prices'}).click();
+      await burger.locator('#burgerExampleStatus').waitFor({state:'visible'});
+      check(await burger.locator('#portionCost').textContent()==='£2.80' && await burger.locator('#gpPercent').textContent()==='70.5%', 'burger must match the guide');
+    } finally { await burger.close(); }
     const rowsInGuide = await fries.locator('[aria-label="Loaded fries ingredient costs"] tbody tr th').allTextContents();
     await fries.getByRole('link',{name:'Try the loaded fries example',exact:true}).click();
     check(new URL(fries.url()).search==='?example=loaded-fries' && new URL(fries.url()).hash==='#try-recipe','fries CTA must open the seeded calculator');
