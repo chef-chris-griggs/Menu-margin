@@ -211,6 +211,24 @@ async function run(browserType,viewport) {
           await curry.goto(origin+'/recipe-costing-software');
           await curry.getByRole('link',{name:'See one supplier price change affect two dishes in the app'}).click();
           check(await curry.locator(':target').getAttribute('id')==='food-costing-software', 'hero jump must reach the actual app proof');
+          const impact = curry.locator('#menu-impact');
+          const change = impact.locator('#impact-cost');
+          const combined = impact.locator('#impact-gp');
+          check(await change.textContent()==='£4.40 more' && await combined.textContent()==='70% → 69.39%', 'combined food GP must use total sales');
+          await impact.locator('#bag-price').fill('7.50');
+          check(await change.textContent()==='£4.40 less', 'lower supplier price should save money');
+          await impact.locator('#pudding-count').fill('0');
+          check(await combined.textContent()==='70% → 70.63%', 'single dish GP');
+          await impact.locator('#curry-count').fill('0');
+          check(await change.isHidden(), 'no GP without sales');
+          await impact.locator('#curry-count').fill('1.5');
+          check(await change.isHidden(), 'fractional sales are invalid');
+          await impact.locator('#impact-reset').click();
+          check(await change.textContent()==='£4.40 more', 'reset must restore the example');
+          await impact.locator('#bag-price').fill('10.01');
+          check(await change.textContent()==='£0.02 more', 'round only after combining dishes');
+          await impact.locator('#bag-price').fill('');
+          check(await change.isHidden(), 'invalid pack price must clear results');
           await curry.getByRole('link',{name:'Try the curry example in the free calculator',exact:true}).click();
           check(curry.url()===origin+curryLink,'supplier proof link must navigate to the matching preset');
           await curry.locator('#ricePriceExampleStatus').waitFor({state:'visible'});
@@ -349,6 +367,15 @@ async function run(browserType,viewport) {
     // Follow the real street-food CTA and verify the worked figures stay editable.
     const fries = await browser.newPage({viewport});
     await fries.goto(origin+'/food-truck-menu-costing', {waitUntil:'domcontentloaded'});
+    const burger = await browser.newPage({viewport});
+    try {
+      await burger.goto(origin+'/food-truck-menu-costing');
+      const hero = burger.locator('.premium-hero');
+      check(await hero.getByRole('link',{name:'Cost a different dish free'}).getAttribute('href')==='./free-recipe-costing-calculator#try-recipe', 'keep a direct route to the general calculator');
+      await hero.getByRole('link',{name:'Cost a burger with your prices'}).click();
+      await burger.locator('#burgerExampleStatus').waitFor({state:'visible'});
+      check(await burger.locator('#portionCost').textContent()==='£2.80' && await burger.locator('#gpPercent').textContent()==='70.5%', 'burger must match the guide');
+    } finally { await burger.close(); }
     const rowsInGuide = await fries.locator('[aria-label="Loaded fries ingredient costs"] tbody tr th').allTextContents();
     await fries.getByRole('link',{name:'Try the loaded fries example',exact:true}).click();
     check(new URL(fries.url()).search==='?example=loaded-fries' && new URL(fries.url()).hash==='#try-recipe','fries CTA must open the seeded calculator');

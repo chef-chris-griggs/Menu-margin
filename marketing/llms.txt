@@ -9,7 +9,7 @@ The public recipe calculator can be tried without creating an account. The full 
 ## Main pages
 
 - [Mise en Price homepage](https://miseenprice.co.uk/): Product overview, free one-recipe calculator, features and pricing.
-- [Recipe costing software](https://miseenprice.co.uk/recipe-costing-software): Recipe and portion costs for chefs.
+- [Recipe costing software](https://miseenprice.co.uk/recipe-costing-software): Interactive example showing how one supplier price change affects food GP across two dishes.
 - [Free recipe costing calculator](https://miseenprice.co.uk/free-recipe-costing-calculator): Calculate food costs using ingredient quantities and prices.
 - [Price per 100g calculator](https://miseenprice.co.uk/price-per-100g-calculator) compares supplier packs per kilogram, per portion and over 100 servings.
 - [Food GP calculator](https://miseenprice.co.uk/food-gp-calculator): Explains food gross profit calculations.
@@ -18,6 +18,10 @@ The public recipe calculator can be tried without creating an account. The full 
 - [Supplier price tracking](https://miseenprice.co.uk/restaurant-supplier-price-tracking): Price-book information for kitchens.
 - [Catering recipe costing](https://miseenprice.co.uk/catering-recipe-costing): Costing for caterers.
 - [Menu pricing guide](https://miseenprice.co.uk/restaurant-menu-pricing-guide): Menu pricing guidance.
+- [Food truck menu costing](https://miseenprice.co.uk/food-truck-menu-costing) includes editable burger and loaded fries examples with illustrative pack prices.
+- [Recipe costing spreadsheet](https://miseenprice.co.uk/recipe-costing-spreadsheet-template) offers a downloadable Excel workbook and CSV.
+- [What is menu costing?](https://miseenprice.co.uk/what-is-menu-costing) explains ingredient costs, yield and menu pricing.
+- [Comparing recipe costing software](https://miseenprice.co.uk/best-recipe-costing-software-uk) is a buyer’s guide written by Mise en Price.
 
 ## Access
 

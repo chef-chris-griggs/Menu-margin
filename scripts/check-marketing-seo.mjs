@@ -18,6 +18,7 @@ const sharedWebPageMetadata = new Set([
   'price-per-100g-calculator.html',
   'recipe-scanning-for-chefs.html',
   'what-is-menu-costing.html',
+  'recipe-costing-software.html',
 ]);
 
 function decodeHtmlMetadata(text) {
