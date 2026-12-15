@@ -390,11 +390,19 @@ function mmLoadCurrentAccountData(result){
   const list=result?.recipes||mmReadUserCache(MM_LIBRARY_KEY,mmUser.id);
   const draft=mmRawJson(mmDraftKey(mmUser.id),null);
   let chosen=null,recoveredDraft=false;
+  const pending=document.getElementById('pendingDraft');pending.hidden=true;
   if(draft?.recipe&&draft.savedAt){
     const saved=list.find(item=>item.id===draft.recipe.id),savedAt=Date.parse(draft.savedAt)||0,cloudAt=Date.parse(saved?.updatedAt||'')||0;
-    if(savedAt>cloudAt&&confirm('An unsaved recipe draft from this device was recovered. Restore it?')){
+    if(savedAt>cloudAt&&!draft.deferred&&confirm('Restore your unsaved recipe draft? Choose Cancel to review it later.')){
       chosen=draft.recipe;recoveredDraft=true;showToast('Recovered your unsaved draft. Save recipe to sync it to your account.');
-    }else if(savedAt<=cloudAt){localStorage.setItem(mmDraftKey(mmUser.id),'');}
+    }else if(savedAt<=cloudAt){mmClearRecipeDraft();}
+    else{
+      pending.hidden=false;
+      if(!draft.deferred){
+       draft.deferred=true;
+       try{localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify(draft));}catch{}
+      }
+    }
   }
   if(!chosen&&list.length)chosen=[...list].sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''))[0];
   if(chosen)loadRecipe(chosen);
@@ -468,15 +476,42 @@ function mmEnterApp(user,force=false){
   }).finally(()=>{if(mmEntryUserId===user.id){mmEntryPromise=null;mmEntryUserId=null;}});
   mmEntryPromise=run;return run;
 }
+function mmCancelDraftTimer(){clearTimeout(mmDraftTimer);mmDraftTimer=null;}
 function mmSaveRecipeDraft(){
+  mmCancelDraftTimer();
   if(!mmUser||typeof recipeData!=='function')return;
-  clearTimeout(mmDraftTimer);
-  try{localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify({recipe:recipeData(),savedAt:new Date().toISOString()}));return true;}
-  catch(error){mmAuthMessage('Could not save an edit recovery copy. Please use Save recipe before leaving this page.');}
+  try{
+    localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify({recipe:recipeData(),savedAt:new Date().toISOString()}));
+    document.getElementById('pendingDraft').hidden=true;return true;
+  }catch(error){mmAuthMessage('Could not save an edit recovery copy. Please use Save recipe before leaving this page.');}
 }
-function mmClearRecipeDraft(){if(mmUser)localStorage.setItem(mmDraftKey(mmUser.id),'');}
-function mmSaveRecipeDraftSoon(){clearTimeout(mmDraftTimer);mmDraftTimer=setTimeout(mmSaveRecipeDraft,180);}
+function mmClearRecipeDraft(){
+ mmCancelDraftTimer();
+ if(mmUser)localStorage.setItem(mmDraftKey(mmUser.id),'');
+ document.getElementById('pendingDraft').hidden=true;
+}
+function mmSaveRecipeDraftSoon(){
+ mmCancelDraftTimer();
+ if(!mmUser||!hasUnsavedChanges)return;
+ const owner=mmUser.id,recipe=currentRecipeId;
+ mmDraftTimer=setTimeout(()=>{
+  if(mmUser?.id===owner&&currentRecipeId===recipe&&hasUnsavedChanges)mmSaveRecipeDraft();
+ },180);
+}
+document.getElementById('restorePending').addEventListener('click',()=>{
+ if(!mmUser||hasUnsavedChanges)return;
+ const draft=mmRawJson(mmDraftKey(mmUser.id),null);
+ if(!draft?.deferred||!draft.recipe)return;
+ loadRecipe(draft.recipe);hasUnsavedChanges=true;setActiveView('costing');updateRecipeHeader();mmSaveRecipeDraft();
+});
+document.getElementById('discardPending').addEventListener('click',()=>{
+ if(!mmUser||hasUnsavedChanges)return;
+ const draft=mmRawJson(mmDraftKey(mmUser.id),null);
+ if(draft?.deferred&&confirm('Discard this recovery draft from this device?'))mmClearRecipeDraft();
+});
 function mmClearPrivateUi(){
+  document.getElementById('pendingDraft').hidden=true;
+  document.getElementById('dishReceipt').hidden=true;
   if(typeof clearInvoiceScanner==='function')clearInvoiceScanner();
   clearTimeout(mmDraftTimer);mmDraftTimer=null;
   const passwordField=document.getElementById('mmPassword');if(passwordField)passwordField.value='';
@@ -805,6 +840,6 @@ mmSupabase.auth.onAuthStateChange((event,session)=>{
     if(error)throw error;
     if(await mmRecoveryCheckInitial(data.session))return;
     if(data.session)await mmEnterApp(data.session.user);
-    else mmAuthMessage('Enter your email and password to sign in, or create a new account.');
+    else mmAuthMessage(signupButton.hidden?'Enter your email and password to sign in.':'Choose Create account to start your trial. Already registered? Choose Sign in.');
   }catch(error){if(mmRecoveryRequested){mmRecoveryShowError('Could not verify this reset link. Reconnect and request a fresh reset email.');return;}mmAuthMessage('Sign-in service unavailable. Reconnect to sign in; this device’s saved data remains intact.');}
 })();

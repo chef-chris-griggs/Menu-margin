@@ -51,6 +51,7 @@
   };
   window.mmDiscardCalculatorDraft = id => {
     panel.hidden = true;
+    document.getElementById('dishReceipt').hidden=true;
     try {
       const tab = read(sessionStorage, key);
       if (!tab?.account || tab.account === id) sessionStorage.removeItem(key);
@@ -82,8 +83,14 @@
     updateRecipeHeader();
     if (mmSaveRecipeDraft()) window.mmDiscardCalculatorDraft(id);
   };
+  function showReceipt(){
+    const receipt=document.getElementById('dishReceipt');
+    receipt.textContent='Dish received. After signing in, choose Review my dish to check and save it.';
+    receipt.hidden=false;
+  }
   if (window.opener && new URLSearchParams(location.search).get('from') === 'calculator') {
     const opener = window.opener;
+    if(read(sessionStorage,key))showReceipt();
     function receive(event) {
       if (event.source !== opener || event.origin !== website || event.data?.type !== 'mep-calculator-draft' || !valid(event.data.draft)) return;
       try {
@@ -93,6 +100,7 @@
         document.getElementById('calculatorDraftNotice').hidden = false;
         return;
       }
+      showReceipt();
       opener.postMessage('mep-calculator-draft-received', website);
       window.removeEventListener('message', receive);
       window.mmRefreshCalculatorDraft();

@@ -59,3 +59,5 @@
   #recipeResults .demo-metrics span { font-size: 14px; }
   .pack-fields { grid-template-columns: minmax(0,1fr); }
 }
+
+#demoForm [aria-invalid="true"]{border-color:#9c3025;box-shadow:0 0 0 1px #9c3025}

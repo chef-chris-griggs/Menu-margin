@@ -41,7 +41,7 @@ function mmRecipePriceImpact(recipe,prices){
  const validGp=gpReady&&Number.isFinite(oldGp)&&Number.isFinite(newGp);
  const target=mmImpactNumber(recipe?.targetGp)&&Number(recipe.targetGp)>0&&Number(recipe.targetGp)<100?Number(recipe.targetGp):null;
  const status=!relevant?'unchanged':issues.size?'review':Math.abs(delta)>1e-9?(delta>0?'increase':'decrease'):'unchanged';
- return {id:recipe?.id,name:recipe?.name||'Untitled recipe',status,changes,issues:[...issues],portions,sellingPrice:selling,beforeCost:comparable?before:null,afterCost:comparable?after:null,delta,portionDelta:comparable?delta/portions:null,beforeGp:validGp?oldGp:null,afterGp:validGp?newGp:null,targetGp:target,belowTarget:validGp&&target!==null&&newGp<target,crossedTarget:validGp&&target!==null&&oldGp>=target&&newGp<target};
+ return {id:recipe?.id,name:recipe?.name||'Untitled recipe',status,changes,issues:[...issues],portions,sellingPrice:selling,beforeCost:comparable?before:null,afterCost:comparable?after:null,delta,portionDelta:comparable?delta/portions:null,beforeGp:validGp?oldGp:null,afterGp:validGp?newGp:null,targetGp:target,belowTarget:validGp&&target!==null&&mmBelowTarget(newGp,target),crossedTarget:validGp&&target!==null&&!mmBelowTarget(oldGp,target)&&mmBelowTarget(newGp,target)};
 }
 function mmPriceImpactReport(recipes,prices){
  const index=mmBuildPriceIndex(prices),order={increase:0,review:1,decrease:2};

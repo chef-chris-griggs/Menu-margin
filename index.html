@@ -61,6 +61,7 @@
 <p id="calculatorDraftNotice" role="status" hidden>This browser could not keep the calculator draft. Your dish is still in the calculator tab.</p>
 <section id="mmAuthGate" aria-labelledby="mmAuthTitle">
   <div class="brand auth-brand official-brand"><img class="official-logo" src="./icons/miseenprice-logo.jpg" width="1254" height="1254" alt="Mise en Price — recipe costing, menu pricing and gross profit" fetchpriority="high" decoding="async"></div>
+  <div id="dishReceipt" role="status" hidden></div>
   <h1 id="mmAuthTitle">Cost recipes. Price your menu.</h1>
   <p>Work out cost per portion and gross profit from your supplier pack prices.</p>
   <div id="mmAuthMessage" role="status" aria-live="polite" aria-atomic="true">Connecting to your account…</div>
@@ -139,6 +140,11 @@
 </nav>
 
 <main id="appMain">
+  <section id="pendingDraft" class="card" hidden>
+    <p>A previous draft is available on this device. A new edit will replace it.</p>
+    <button type="button" id="restorePending">Restore draft</button>
+    <button type="button" class="secondary" id="discardPending">Discard draft</button>
+  </section>
   <section id="calculatorDraftPanel" class="card" hidden aria-labelledby="calculatorDraftTitle">
     <h2 id="calculatorDraftTitle">Your calculator dish is ready</h2>
     <p>Your ingredients and pack prices are already filled in. Review them, then choose Save recipe.</p>
@@ -203,7 +209,7 @@
         <h2 id="menuExportTitle">Export your work</h2>
         <p>On iPhone, choose <strong>Save to Files</strong> in the share sheet to keep a copy you can print or send.</p>
         <div class="menu-actions">
-          <button type="button" id="mmMenuCsv" class="secondary">Share recipe CSV</button>
+          <button type="button" id="mmMenuCsv" class="secondary">Share recipe report (CSV)</button>
           <button type="button" id="mmMenuPriceCsv" class="secondary">Share price book CSV</button>
           <button type="button" id="mmMenuBackup" class="secondary">Share account backup</button>
         </div>
@@ -255,7 +261,7 @@
     <div class="recipe-toolbar">
       <button type="button" class="secondary" id="newRecipe"><span class="button-icon">↺</span> New</button>
       <details class="ios-recipe-tools" id="recipeTools" open><summary aria-label="More recipe actions"><span aria-hidden="true">•••</span></summary><div class="ios-tool-menu">
-      <button type="button" class="secondary" id="exportCsv"><svg><use href="#icon-download"/></svg> CSV</button>
+      <button type="button" class="secondary" id="exportCsv"><svg><use href="#icon-download"/></svg> Report CSV</button>
       <button type="button" class="secondary" id="printBtn"><svg><use href="#icon-print"/></svg> Print</button>
       </div></details>
       <button type="button" id="saveRecipe"><svg><use href="#icon-save"/></svg> Save recipe</button>
@@ -290,6 +296,8 @@
       <summary><strong>Import a recipe spreadsheet (CSV)</strong></summary>
       <div class="recipe-csv-body">
         <p>Use the <a href="https://miseenprice.co.uk/recipe-costing-spreadsheet-template">free Mise en Price template</a> and save one dish as a UTF-8 CSV. Your file is read on this device.</p>
+        <button type="button" class="secondary" id="recipeCsvTemplate">Export current recipe for reimport</button>
+        <p class="hint">This CSV copies quantities, pack prices, portions and selling price. Check the VAT basis and supplier links after import. Use an account backup to keep all details.</p>
         <div class="field"><label for="recipeCsvFile">Choose recipe CSV</label><input type="file" id="recipeCsvFile" accept=".csv,text/csv"></div>
         <p role="status" aria-live="polite" id="recipeCsvStatus"></p>
         <section id="recipeCsvReview" hidden aria-label="Review spreadsheet ingredients">
@@ -329,7 +337,7 @@
         <h2>Selling price</h2>
         <div class="price-input">
           <div class="field"><label for="sellingPrice">Selling price / portion (£)</label><input id="sellingPrice" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
-          <div class="field"><label for="targetGp">Target GP (%)</label><input id="targetGp" type="number" inputmode="decimal" min="1" max="99.9" step="0.5" value="70"></div>
+          <div class="field"><label for="targetGp">Target GP (%)</label><input id="targetGp" type="number" inputmode="decimal" min="1" max="99.9" step="0.1" value="70"></div>
         </div>
         <div class="target"><div><div class="eyebrow">Price for target GP</div><div class="big" id="targetPrice">£0.00</div></div><button type="button" class="secondary" id="useTarget">Use price</button></div>
         <div class="status" id="status">Add ingredients to see your GP.</div>
@@ -465,21 +473,21 @@
 <script src="./js/pricing.js?v=2.1.0"></script>
 <script src="./js/auth-recovery.js?v=2.1.2"></script>
 <script src="./js/app-analytics.js?v=6-partner-trials"></script>
-<script src="./js/calculator-draft.js?v=3-optional-price"></script>
-<script src="./js/auth.js?v=2.1.15-resend-confirmation"></script>
-<script src="./js/recipe.js?v=2.2.3-first-save"></script>
+<script src="./js/calculator-draft.js?v=20261215-costing"></script>
+<script src="./js/auth.js?v=20261215-costing"></script>
+<script src="./js/recipe.js?v=20261215-costing"></script>
 <script src="./js/pricebook.js?v=2.2.0-menu-share"></script>
 <script src="./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf"></script>
 <script src="./js/invoice.js?v=2.1.3-stock-first-import"></script>
-<script type="module" src="./js/recipe-scan-ui.mjs?v=0.5.1-native-pdf"></script>
+<script type="module" src="./js/recipe-scan-ui.mjs?v=20261215-costing"></script>
 <script src="./js/startup.js?v=2.1.3-email"></script>
 <script src="./js/menu.js?v=2.2.0"></script>
 <script src="./js/app-ui.js?v=1.0.2-cost-screen"></script>
 <script src="./js/first-use.js?v=1.2.0-sample-dish"></script>
-<script type="module" src="./js/recipe-csv-ui.mjs?v=1"></script>
-<script src="./js/price-impact.js?v=1.0.0"></script>
+<script type="module" src="./js/recipe-csv-ui.mjs?v=20261215-costing"></script>
+<script src="./js/price-impact.js?v=20261215-costing"></script>
 <script src="./js/price-impact-ui.js?v=1.0.0"></script>
-<script src="./js/recipe-attention.js?v=1.0.0"></script>
+<script src="./js/recipe-attention.js?v=20261215-costing"></script>
 <script src="./js/recipe-attention-ui.js?v=1.0.0"></script>
 </body>
 </html>

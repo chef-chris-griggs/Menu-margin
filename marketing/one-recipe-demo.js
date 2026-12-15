@@ -1,7 +1,7 @@
 'use strict';
 const rows=document.getElementById('ingredientRows'),money=n=>'£'+n.toFixed(2);
 const examples=[['Tomatoes','2','kg','5','kg','8.00'],['Onions','0.5','kg','5','kg','5.00'],['Vegetable stock','1','l','2','l','3.00']];
-function addRow(data=['','1','kg','1','kg','0']){const row=document.createElement('div');row.className='demo-ingredient';const fields=[['Ingredient','text',data[0]],['Used','number',data[1]],['Unit','select',data[2]],['Pack size','number',data[3]],['Pack unit','select',data[4]],['Pack price (£)','number',data[5]]];fields.forEach(([label,type,value],index)=>{const wrapper=document.createElement('label');wrapper.textContent=label;let el;if(type==='select'){el=document.createElement('select');['g','kg','ml','l','each'].forEach(u=>{const option=document.createElement('option');option.value=u;option.textContent=u;el.append(option)})}else{el=document.createElement('input');el.type=type;if(type==='number'){el.inputMode='decimal';el.min=index===5?'0':'0.000001';el.step='any'}else el.maxLength=100}el.value=value;el.addEventListener('input',calculate);el.addEventListener('change',calculate);wrapper.append(el);row.append(wrapper)});const remove=document.createElement('button');remove.type='button';remove.className='demo-secondary demo-remove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove ingredient');remove.addEventListener('click',()=>{row.remove();calculate()});row.append(remove);rows.append(row);calculate()}
+function addRow(data=['','','g','','kg','']){const row=document.createElement('div');row.className='demo-ingredient';const fields=[['Ingredient','text',data[0]],['Used','number',data[1]],['Unit','select',data[2]],['Pack size','number',data[3]],['Pack unit','select',data[4]],['Pack price (£)','number',data[5]]];fields.forEach(([label,type,value],index)=>{const wrapper=document.createElement('label');wrapper.textContent=label;let el;if(type==='select'){el=document.createElement('select');['g','kg','ml','l','each'].forEach(u=>{const option=document.createElement('option');option.value=u;option.textContent=u;el.append(option)})}else{el=document.createElement('input');el.type=type;if(type==='number'){el.inputMode='decimal';el.min=index===5?'0':'0.000001';el.step='any'}else el.maxLength=100}el.value=value;el.addEventListener('input',calculate);el.addEventListener('change',calculate);wrapper.append(el);row.append(wrapper)});const remove=document.createElement('button');remove.type='button';remove.className='demo-secondary demo-remove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove ingredient');remove.addEventListener('click',()=>{row.remove();calculate()});row.append(remove);rows.append(row);calculate()}
 function toBase(q,u){return q*({kg:1000,g:1,l:1000,ml:1,each:1}[u]||NaN)}
 function family(u){return ['kg','g'].includes(u)?'weight':['l','ml'].includes(u)?'volume':'each'}
 // The comparison belongs only to the standalone calculator. The saved draft
@@ -67,18 +67,26 @@ function calculate(){
   const portions=Number(portionsField.value),sell=Number(sellField.value);
   const hasPrice=sell>0;
   let total=0,error='';
+  const mark=(field,bad)=>field.setAttribute('aria-invalid',bad?'true':'false');
   const list=[...rows.children];
   const items=[];
-  if(!portionsField.value.trim()||!Number.isInteger(portions)||portions<1)error='Enter a valid portion count.';
   if(sellField.validity.badInput||!Number.isFinite(sell)||sell<0)error='Enter a valid selling price or leave it blank.';
+  mark(portionsField,!Number.isSafeInteger(portions)||portions<1);
+  mark(sellField,sellField.validity.badInput||!Number.isFinite(sell)||sell<0||sellField.validity.stepMismatch);
+  if(!Number.isSafeInteger(portions)||portions<1)error='Enter a valid portion count.';
+  if(sellField.validity.stepMismatch)error='Enter a valid selling price in whole pennies.';
   if(!list.length)error='Add at least one ingredient.';
   for(const row of list){
     const [name,used,unit,pack,packUnit,price]=[...row.querySelectorAll('input,select')].map(e=>e.value);
     const u=Number(used),p=Number(pack),c=Number(price);
+    const inputs=row.querySelectorAll('input,select');
+    const incompatible=family(unit)!==family(packUnit);
+    const problems=[!name.trim(),!Number.isFinite(u)||u<=0,incompatible,!Number.isFinite(p)||p<=0,incompatible,!price.trim()||!Number.isFinite(c)||c<0];
+    inputs.forEach((input,i)=>mark(input,problems[i]));
     if(!name.trim()||!Number.isFinite(u)||u<=0||!Number.isFinite(p)||p<=0||!price.trim()||!Number.isFinite(c)||c<0){
-      error='Complete each ingredient with positive quantities and a non-negative pack price.';break;
+      error=error||'Complete each ingredient with positive quantities and a non-negative pack price.';continue;
     }
-    if(family(unit)!==family(packUnit)){error='Ingredient and pack units must match (weight, volume or each).';break;}
+    if(family(unit)!==family(packUnit)){error=error||'Ingredient and pack units must match (weight, volume or each).';continue;}
     const packs = toBase(u,unit)/toBase(p,packUnit);
     total += packs*c;
     if (comparison) items.push({row, packs, price:c, label:name.trim()+' ('+money(c)+')'});
@@ -208,8 +216,23 @@ if (carryDish) {
   }
   const appOrigin = new URL(carryDish.href).origin;
   const status = document.getElementById('dishTransferStatus');
+  const originalLabel=carryDish.textContent;
+  let sentBatch='',changed=false;
+  function editedDish(){
+    if(sentBatch){
+      changed=true;
+      carryDish.textContent='Send updated dish to the app';
+      status.textContent='You changed the dish after sending a copy ('+sentBatch+' batch). Send the updated dish and use the new tab.';
+    }else if(!draft)status.textContent='';
+  }
+  const form=document.getElementById('demoForm');
+  form.addEventListener('input',editedDish);
+  form.addEventListener('change',editedDish);
+  form.addEventListener('dish-replaced',editedDish);
+  form.addEventListener('click',event=>{if(event.target.closest('#addIngredient,.demo-remove'))editedDish();});
   function showTrialFallback(message) {
     clearAcknowledgmentTimer();
+    if(!appTab){sentBatch='';draft=null;}
     status.textContent = message + ' Copy your recipe details before continuing. ';
     const link = document.createElement('a');
     link.href = carryDish.href;
@@ -221,9 +244,13 @@ if (carryDish) {
     calculate();
     if (document.getElementById('demoError').textContent) {
       status.textContent = 'Complete the highlighted costing details before continuing.';
-      document.getElementById('demoError').scrollIntoView({block:'center'});
+      const invalid=form.querySelector('[aria-invalid="true"]');
+      if(invalid)invalid.focus({preventScroll:true});
+      (invalid||document.getElementById('demoError')).scrollIntoView({block:'center'});
       return;
     }
+    sentBatch=document.getElementById('batchCost').textContent;
+    changed=false;carryDish.textContent=originalLabel;
     draft = {
       name: document.getElementById('recipeName').value.trim(),
       yield: Number(document.getElementById('portions').value),
@@ -263,7 +290,8 @@ if (carryDish) {
     if (event.data === 'mep-calculator-draft-received' && draft) {
       clearAcknowledgmentTimer();
       draft = null;
-      status.textContent = 'Your dish is in the app tab. Create your account there and open the confirmation email. If the link opens in another browser, come back to the app tab and sign in.';
+      if(changed){editedDish();return;}
+      status.textContent = 'Your dish is in the app tab ('+sentBatch+' batch). Create your account there and open the confirmation email. If the link opens in another browser, come back to the app tab and sign in.';
     }
   });
 }
@@ -310,6 +338,7 @@ if(loadSoupExample){
       if (label) label.hidden = true;
     }
     document.getElementById('dishTransferStatus').textContent = '';
+    form.dispatchEvent(new Event('dish-replaced'));
     document.getElementById('copyDemoStatus').textContent = '';
     document.getElementById('recipeCopyFallback')?.remove();
   }

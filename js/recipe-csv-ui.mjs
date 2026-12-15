@@ -1,4 +1,4 @@
-import {parseRecipeCsv,recipeCsvUnits,recipeCsvMaxBytes} from './recipe-csv.mjs?v=1';
+import {parseRecipeCsv,recipeCsvUnits,recipeCsvMaxBytes,recipeTemplateCsv} from './recipe-csv.mjs?v=2';
 const byId=id=>document.getElementById(id);
 const panel=byId('recipeCsvPanel'),file=byId('recipeCsvFile'),review=byId('recipeCsvReview'),rows=byId('recipeCsvRows'),summary=byId('recipeCsvSummary'),notice=byId('recipeCsvStatus'),load=byId('recipeCsvLoad');
 const signedAccount=()=>document.body.classList.contains('mm-authenticated')&&!mmHydrating?mmUser?.id:null;
@@ -58,3 +58,14 @@ load.addEventListener('click',()=>{
 byId('recipeCsvCancel').addEventListener('click',()=>{clear();file.focus();});
 panel.addEventListener('toggle',()=>{if(!panel.open)clear();});
 new MutationObserver(()=>{if((account&&account!==signedAccount())||!signedAccount()){clear();panel.open=false;}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+
+byId('recipeCsvTemplate').addEventListener('click',async()=>{
+ const id=signedAccount();
+ if(!id||!mmRecipeReady())return;
+ try{
+  const dish=recipeData();
+  const csv=recipeTemplateCsv({...dish,ingredients:dish.ingredients.filter(mmIngredientTouched)});
+  const result=await mmDeliverFile(new Blob([csv],{type:'text/csv;charset=utf-8;'}),'recipe-template.csv','Editable recipe CSV');
+  if(id===signedAccount())notice.textContent=result==='cancelled'?'Export cancelled.':'Editable recipe CSV ready. Check VAT and supplier links after import.';
+ }catch(error){if(id===signedAccount())notice.textContent=error.message||'Check the ingredient details before exporting.';}
+});

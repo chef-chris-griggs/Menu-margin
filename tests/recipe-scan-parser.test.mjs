@@ -77,3 +77,12 @@ test('two-column Korean soup PDF is split into 15 measured ingredients without c
  ]);
  assert.ok(result.ingredients.every(i=>!i.needsReview));
 });
+
+test('header yields ignore plating instructions and reject ranges or conflicts',()=>{
+ const scan=header=>parseRecipeText('Croquettes\n'+header+'\nIngredients\n1 kg potatoes\nMethod\nServe 2 pieces per person.');
+ assert.equal(scan('Makes 20 portions').yield,20);
+ assert.equal(scan('20 portions').yield,20);
+ for(const header of ['','Serves 4 to 6','Serves 4-6','Serves 4–6','4–6 portions','Serves 10\nYield: 6','Makes 8 pieces','Serve 2 pieces per person']){
+  const x=scan(header);assert.equal(x.yield,null,header);assert.match(x.warnings.join(' '),/Confirm number of portions/);
+ }
+});
