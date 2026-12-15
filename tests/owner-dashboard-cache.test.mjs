@@ -7,10 +7,10 @@ test('owner dashboard and trial messaging share a fresh PWA revision', () => {
  const sw = source('sw.js');
  const auth = source('js/auth.js');
  assert.match(html, /id="mmOwnerDashboardLink" hidden/);
- const authRevision = 'js/auth.js?v=2.1.15-resend-confirmation';
+ const authRevision = 'js/auth.js?v=20261215-costing';
  assert.ok(html.includes(authRevision));
  assert.ok(sw.includes(authRevision));
- assert.match(sw, /const CACHE_NAME = CACHE_PREFIX \+ 'v2\.0\.37-resend-confirmation';/);
+ assert.match(sw, /const CACHE_NAME = CACHE_PREFIX \+ 'v2\.0\.38-costing';/);
  assert.ok(auth.includes('mmRefreshOwnerDashboardLink'));
  assert.ok(auth.includes("rpc('menu_margin_owner_signup_metrics')"));
 });
@@ -29,6 +29,6 @@ test('sample dish assets use the same revisions online and in the offline shell'
  const sw = source('sw.js');
  for (const asset of ['js/first-use.js', 'styles/first-use.css']) {
   const url = html.split('"').find(value => value.startsWith('./' + asset + '?v='));
-  assert.ok(url && sw.includes("'" + url + "'"), asset);
+  assert.ok(url && sw.includes(JSON.stringify(url)), asset);
  }
 });
