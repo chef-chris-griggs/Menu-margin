@@ -79,6 +79,24 @@ try{
   await context.close();
  }
  {
+  const {context,page,requests}=await fixture();
+  for(const suffix of ['#error=access_denied&error_code=otp_expired&error_description=Expired','?error_code=otp_expired','#error_code=otp_expired']){
+   await page.goto(start+suffix);
+   await page.waitForFunction(()=>mmRecoveryMode==='error');
+   const message=await page.locator('#mmAuthMessage').textContent();
+   assert.match(message,/Sign in.*Resend confirmation email/);
+   assert.doesNotMatch(message,/password reset|reset link/i);
+   assert.equal(await page.locator('#mmPasswordRecoveryForm').isHidden(),true);
+   assert.equal(await page.locator('#mmSignIn').isVisible(),true);
+   assert.equal(await page.locator('#mmResendConfirmation').isHidden(),true);
+   assert.equal(page.url(),start);
+   await page.goto('about:blank');
+  }
+  assert.equal(requests.filter(r=>r.method==='POST'||r.method==='PUT').length,0);
+  checks.push('Expired non-recovery links give confirmation guidance without account changes or automatic email');
+  await context.close();
+ }
+ {
   const {context,page,requests}=await fixture({oldSession:true});
   await page.goto(start+'?auth=recovery#error=access_denied&error_code=otp_expired&error_description=Expired');
   await page.waitForFunction(()=>mmRecoveryMode==='error');

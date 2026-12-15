@@ -647,6 +647,10 @@ try{
 function mmConfirmCurrentEmail(){
  return mmConfirmEmail?.validity.valid ? mmConfirmEmail.value.trim() : '';
 }
+function mmStartConfirmationCooldown(){
+ mmConfirmUntil=Date.now()+MM_CONFIRM_RESEND_MS;
+ try{sessionStorage.setItem(MM_CONFIRM_RESEND_KEY,String(mmConfirmUntil));}catch{}
+}
 function mmRenderConfirmationResend(){
  if(!mmConfirmButton||!mmConfirmStatus)return;
  clearTimeout(mmConfirmTimer);
@@ -654,7 +658,8 @@ function mmRenderConfirmationResend(){
  const seconds=Math.max(0,Math.ceil((mmConfirmUntil-Date.now())/1000));
  mmConfirmButton.hidden=!eligible;
  mmConfirmButton.disabled=!eligible||mmConfirmSending||seconds>0;
- const label=mmConfirmSending?'Requesting email…':'Resend confirmation email';
+ const label=mmConfirmSending?'Requesting email…':seconds>0?
+  'Resend confirmation email in '+seconds+'s':'Resend confirmation email';
  if(mmConfirmButton.textContent!==label)mmConfirmButton.textContent=label;
  if(eligible&&seconds>0)mmConfirmTimer=setTimeout(mmRenderConfirmationResend,1000);
 }
@@ -673,7 +678,6 @@ function mmClearConfirmationResend(){
 function mmOfferConfirmationResend(email,attempt){
  if(attempt!==mmConfirmAttempt||!email||mmConfirmCurrentEmail()!==email)return;
  mmConfirmPending=email;
- if(Date.now()<mmConfirmUntil)mmConfirmationStatus('Please wait a minute between resend requests.');
  mmRenderConfirmationResend();
 }
 mmConfirmEmail?.addEventListener('input',mmClearConfirmationResend);
@@ -681,8 +685,7 @@ mmConfirmButton?.addEventListener('click',async()=>{
  const email=mmConfirmCurrentEmail(),attempt=mmConfirmAttempt;
  if(!email||email!==mmConfirmPending||mmConfirmSending||Date.now()<mmConfirmUntil||typeof mmSupabase?.auth?.resend!=='function')return;
  mmConfirmSending=true;
- mmConfirmUntil=Date.now()+MM_CONFIRM_RESEND_MS;
- try{sessionStorage.setItem(MM_CONFIRM_RESEND_KEY,String(mmConfirmUntil));}catch{}
+ mmStartConfirmationCooldown();
  mmConfirmationStatus('Requesting a confirmation email…');
  mmRenderConfirmationResend();
  const generic='If this address needs confirmation, look for a new Mise en Price email. Check Spam or Junk as well.';
@@ -690,7 +693,9 @@ mmConfirmButton?.addEventListener('click',async()=>{
   const {error}=await mmSupabase.auth.resend({type:'signup',email,options:{emailRedirectTo:MM_AUTH_REDIRECT_URL}});
   if(attempt!==mmConfirmAttempt)return;
   const limited=error?.status===429||['over_email_send_rate_limit','over_request_rate_limit'].includes(error?.code);
-  mmConfirmationStatus(limited?'Too many email requests right now. Wait before trying again.':generic);
+  const unavailable=error&&(error.status>=500||error.status===0||error.name==='AuthRetryableFetchError');
+  mmConfirmationStatus(limited?'Too many email requests right now. Wait before trying again.':
+   unavailable?'Could not request a confirmation email. Check your connection and try again later.':generic);
  }catch{
   if(attempt===mmConfirmAttempt)mmConfirmationStatus('Could not request a confirmation email. Check your connection and try again later.');
  }finally{
@@ -734,7 +739,7 @@ function mmShowTrialSignup(focusEmail=false){
  signupButton.parentElement.insertBefore(signupButton,signInButton);
  if(focusEmail)document.getElementById('mmEmail').focus();
 }
-if(new URLSearchParams(window.location.search).get('intent')==='trial'){
+if(!mmCallbackHasError&&new URLSearchParams(window.location.search).get('intent')==='trial'){
  mmShowTrialSignup();
 }else if(trialEntry&&chooseTrial){
  trialEntry.hidden=false;
@@ -742,7 +747,28 @@ if(new URLSearchParams(window.location.search).get('intent')==='trial'){
  signInButton.classList.add('secondary');
  chooseTrial.addEventListener('click',()=>mmShowTrialSignup(true));
 }
+// After a signup request, Enter should sign in instead of registering again.
+// Keep the address in the existing field only. Editing it reopens signup.
+let mmWaitingForConfirmation=false,mmSignupSending=false;
+function mmShowConfirmationStep(){
+ mmWaitingForConfirmation=true;
+ signupButton.hidden=true;
+ signInButton.parentElement.insertBefore(signInButton,signupButton);
+ signInButton.classList.remove('secondary');
+ document.getElementById('mmPassword').autocomplete='current-password';
+ document.getElementById('mmAuthTitle').textContent='Check your email';
+ const intro=document.querySelector('#mmAuthGate > p');
+ if(intro)intro.textContent='Check the address below. Edit it if you need to correct a typo.';
+}
+mmConfirmEmail?.addEventListener('input',()=>{
+ if(!mmWaitingForConfirmation)return;
+ mmWaitingForConfirmation=false;
+ mmShowTrialSignup();
+ mmAuthMessage('Check your email address before choosing Create account.');
+});
 async function mmCreateAccount(){
+ if(mmSignupSending||mmWaitingForConfirmation)return;
+ if(mmRecoveryMode==='error'){mmRecoveryMode='none';mmRecoveryClearUrl();}
   const attempt=mmClearConfirmationResend();
   const email=document.getElementById('mmEmail').value.trim(),password=document.getElementById('mmPassword').value;
   if(!email||password.length<8){mmAuthMessage('Enter your email and a password of at least 8 characters first.');return;}
@@ -753,23 +779,41 @@ async function mmCreateAccount(){
   const source = document.getElementById('mmSignupSource').value;
   if (source) options.data = {signup_source: source};
   mmAuthMessage('Creating your account…');
-  const {data,error} = await mmSupabase.auth.signUp({email,password,options});
-  if(error)mmAuthMessage(error.message);
-  else {
-   // Supabase can deliberately return an obfuscated user for an existing
-   // address. Only a newly created identity qualifies as a signup.
-   const created = data?.user?.identities?.length > 0;
-   if(created)window.mmAnalyticsTrack?.('sign_up', {method:'email'}, data.user.id);
-   if(!data.session){
-    const dishKept = created && window.mmKeepCalculatorDraftForConfirmation?.(data.user.id);
-    // Keep the fallback wording neutral when signup does not return a new identity.
-    const checkInbox = 'Check your inbox for the Mise en Price confirmation link. If you can’t find it, check Spam or Junk.';
-    mmAuthMessage(dishKept
-      ? checkInbox + ' If the link opens in a different browser, come back to this browser and sign in with the same email and password. Start your trial here to review your dish. This browser keeps it for up to 24 hours.'
-      : checkInbox + ' After confirming, return here and sign in. Then you can start your free trial.');
-    // Offer the same generic control for obfuscated and new signup responses.
-    mmOfferConfirmationResend(email,attempt);
-   }
+  mmSignupSending=true;
+  signupButton.disabled=true;
+  try{
+    const {data,error} = await mmSupabase.auth.signUp({email,password,options});
+    if(attempt!==mmConfirmAttempt||mmConfirmCurrentEmail()!==email)return;
+    if(error){
+     if(error.status===429||['over_email_send_rate_limit','over_request_rate_limit'].includes(error.code)){
+      mmAuthMessage('Too many requests. Check your inbox and Spam or Junk for a recent link. If you already registered, try Sign in. Otherwise wait before trying again.');
+     }else if(error.status>=500||error.status===0||error.name==='AuthRetryableFetchError'){
+      mmAuthMessage('Could not finish creating your account. Check your connection and inbox before trying again.');
+     }else mmAuthMessage(error.message);
+    }
+    else {
+     // Supabase can deliberately return an obfuscated user for an existing
+     // address. Only a newly created identity qualifies as a signup.
+     const created = data?.user?.identities?.length > 0;
+     if(created)window.mmAnalyticsTrack?.('sign_up', {method:'email'}, data.user.id);
+     if(!data.session){
+      const dishKept = created && window.mmKeepCalculatorDraftForConfirmation?.(data.user.id);
+      // Keep the fallback wording neutral when signup does not return a new identity.
+      const checkInbox = 'Check your inbox for the Mise en Price confirmation link. If you can’t find it, check Spam or Junk.';
+      mmAuthMessage(dishKept
+        ? checkInbox + ' If the link opens in a different browser, come back to this browser and sign in with the same email and password. Start your trial here to review your dish. This browser keeps it for up to 24 hours.'
+        : checkInbox + ' After confirming, return here and sign in. Then you can start your free trial.');
+      // Offer the same generic control for obfuscated and new signup responses.
+      mmShowConfirmationStep();
+      mmStartConfirmationCooldown();
+      mmOfferConfirmationResend(email,attempt);
+     }
+    }
+  }catch{
+   if(attempt===mmConfirmAttempt)mmAuthMessage('Could not finish creating your account. Check your connection and inbox before trying again.');
+  }finally{
+   mmSignupSending=false;
+   signupButton.disabled=false;
   }
 }
 if(!chooseTrial&&signupButton.type==='button')signupButton.addEventListener('click',mmCreateAccount);
