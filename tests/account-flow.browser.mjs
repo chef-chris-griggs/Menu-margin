@@ -124,6 +124,12 @@ try{
  await page.evaluate(()=>{__online=false;const records=readLibrary();records[0].name='Pending offline';writeLibrary(records)});
  await page.evaluate(()=>mmSignOut());assert.equal(await page.evaluate(()=>mmUser?.id),'account-a');assert.match(await page.locator('#mmCloudStatus').textContent(),/Device copy kept/);checks.push('device removal cannot discard queued offline changes');
  await page.evaluate(()=>{__online=true;return mmRefreshCloud(true)});
+ // A successful save must cancel the pending recovery write, even after blur.
+ await page.evaluate(async()=>{
+  hasUnsavedChanges=true;mmSaveRecipeDraftSoon();await saveCurrentRecipe();
+  await new Promise(resolve=>setTimeout(resolve,250));
+ });
+ assert.equal(await page.evaluate(()=>!!mmRawJson(mmDraftKey(mmUser.id),null)?.recipe),false);
  // Blur can schedule a debounced recovery draft after an earlier programmatic save.
  // Settle that real event, then save and sync before testing the auth-service failure.
  await page.locator('#recipeName').blur();

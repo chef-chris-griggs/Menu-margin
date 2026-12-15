@@ -85,3 +85,17 @@ test('reports rank real per-portion cost losses before checks and savings withou
  assert.deepEqual(Array.from(r,item=>item.id),['large','small','review','lower']);assert.equal(JSON.stringify({recipes,prices}),original);
  assert.equal(api.mmPriceImpactReport([dish({ingredients:[row({priceLinkMode:'manual'})]})],prices).length,0);
 });
+
+test('supplier changes and target pricing use consistent boundaries',()=>{
+ const {mmMinimumPrice,mmRecipePriceImpact}=vm.runInNewContext(pricing+'\n'+helpers+'\n'+impact+'\n({mmMinimumPrice,mmRecipePriceImpact})');
+ for(const target of [65,70,75])for(let pennies=100;pennies<=1000;pennies++)
+  assert.equal(mmMinimumPrice(pennies/100,target),Math.ceil(pennies*100/(100-target))/100);
+ assert.equal(mmMinimumPrice(160/40,70),13.34);
+ assert.equal(mmMinimumPrice(3,70),10);
+ assert.equal(mmMinimumPrice(1,99.9),1000);
+ for(const price of [1.39,1.40,1.41]){
+  const r=mmRecipePriceImpact({yield:1,targetGp:75,sellingPrice:5.60,ingredients:[{name:'Test',price:1.3,qty:1,qtyUnit:'each',pack:1,packUnit:'each',priceEntered:true,priceBasis:'ex_vat',priceBookId:'x'}]},
+    [{id:'x',name:'Test',baseUnit:'each',packBase:1,price,priceBasis:'ex_vat'}]);
+  assert.equal(r.crossedTarget,price>1.4);
+ }
+});

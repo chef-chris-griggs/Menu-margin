@@ -256,7 +256,14 @@ async function run(browserType,viewport) {
         await seo.locator('#addIngredient').click();
         check(await seo.locator('.demo-ingredient').count()===4,slug+' add-ingredient action failed');
         await seo.locator('.demo-ingredient').last().locator('input[type="text"]').fill('Butter');
-        check((await seo.locator('#demoError').textContent())==='',slug+' valid added ingredient rejected');
+        const newInputs=seo.locator('.demo-ingredient').last().locator('input[type="number"]');
+        check(await newInputs.nth(2).inputValue()===''&&await seo.locator('#gpPercent').textContent()==='—','name alone must not imply a free pack');
+        await newInputs.nth(0).fill('1000');await newInputs.nth(1).fill('1');
+        check(await newInputs.nth(2).getAttribute('aria-invalid')==='true','missing price must be marked');
+        await newInputs.nth(2).fill('6');
+        check(await seo.locator('#gpPercent').textContent()==='77.6%','new ingredient must affect cost');
+        await newInputs.nth(2).fill('0');
+        check((await seo.locator('#demoError').textContent())==='',slug+' explicit zero pack rejected');
         await seo.locator('#sellPrice').fill('0');
         check((await seo.locator('#demoError').textContent())==='',slug+' zero selling price blocked costing');
         check((await seo.locator('#portionCost').textContent())==='£0.52',slug+' cost per portion incorrect without selling price');

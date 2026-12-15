@@ -38,29 +38,41 @@ function ingredient(line){
 export function parseRecipeText(text){
  if(typeof text!=="string"||text.length>30000)throw Error("Invalid or oversized recipe text.");
  const lines=text.split(/\r?\n/).map(x=>x.trim().replace(/^(?:[☐□☑✓]\s*|\[\s*\]\s*)/,'' )).filter(Boolean).slice(0,180);
- let name="",yieldCount=null,inIngredients=false,finished=false;const ingredients=[],warnings=[];
+ let name="",yieldCount=null,inIngredients=false,uncertainYield=false;const ingredients=[],warnings=[];
  if(text.split(/\r?\n/).filter(x=>x.trim()).length>180)warnings.push("Only the first 180 lines were interpreted. Add missing ingredients manually.");
  for(const line of lines){
   if(/^\d{1,2}:\d{2}\b/.test(line)||(/\bfaq\b/i.test(line)&&/\bvideo\b/i.test(line))){warnings.push('Ignored screenshot clock or navigation text: '+line);continue;}
   if(/^\d+(?:[.,]\d+)?$/.test(line))warnings.push("Unattached OCR quantity: "+line+". Check the original; it was not assigned to an ingredient.");
-  const servings=/\b(?:serves?|portions?|yield(?:s)?)\s*:?\s*(\d{1,4})\b(?![.,]\d)/i.exec(line);
-  if(servings&&!yieldCount)yieldCount=Number(servings[1]);
-  if(/^(?:method|instructions?|directions?|preparation)\s*:/i.test(line))finished=true;
-  if(section.test(line)){if(/^(method|instructions?|directions?|preparation)/i.test(line))finished=true;if(/^ingredients?/i.test(line))inIngredients=true;continue;}
-  if(/^for serving\s*:?$/i.test(line)){finished=true;continue;}
-  if(finished)continue;
+  if(/^(?:method|instructions?|directions?|preparation)(?:\s*:|$)|^for serving\s*:?$/i.test(line))break;
+  if(section.test(line)){inIngredients=true;continue;}
+  // Read the recipe header only. A plating instruction is not a batch yield.
+  const servings=!inIngredients&&/\b(?:serves|portions?|yield(?:s)?|makes)\s*:?\s*(\d+)\b/i.exec(line);
+  const countLine=!inIngredients&&/^(\d+)\s+(?:portions?|servings?)\b/i.exec(line);
+  const yieldMatch=servings||countLine;
+  if(yieldMatch){
+   const count=Number(yieldMatch[1]),tail=line.slice(yieldMatch.index+yieldMatch[0].length);
+   if(!count||count>100000||/^\s*(?:[-–—/]|to\b|or\b|[.,]\d|[½¼¾]|\d)/i.test(tail)||
+      /^makes/i.test(yieldMatch[0])&&!/^\s*(?:portions?|servings?)?\s*(?:$|[|,;])/i.test(tail)||
+      /\b(?:serves|yield|makes)\s*:?\s*\d/i.test(tail)||yieldCount!==null&&yieldCount!==count){
+    uncertainYield=true;
+   }else yieldCount=count;
+   continue;
+  }
+  if(!inIngredients&&/^\d+\s*(?:[-–—/]|to\b|or\b)\s*\d+\s+(?:portions?|servings?)\b/i.test(line)){
+   uncertainYield=true;continue;
+  }
   if(inIngredients&&(/^(?:plus extra|torn into|finely chopped|REFRIGERATED until|\(find a recipe)/i.test(line)||/^\d+(?:[.,]\d+)?\s*mm\b.*thick/i.test(line))){
    if(ingredients.length)ingredients.at(-1).source+=' '+line;
    warnings.push('Check preparation or additional quantity: '+line);continue;
   }
   if(inIngredients&&/^(?:SAUCE\s+[A-Z ]+|FOR\s+THE\s+[A-Z ]+|TO\s+SERVE)$/.test(line)){warnings.push('Check section heading: '+line);continue;}
   if(!name&&!ingredients.length&&!inIngredients&&!servings&&!amount.test(line)&&!tail.test(line)&&!/^recipe\b/i.test(line)&&!/^[\d•*-]/.test(line)){name=line.slice(0,120);continue;}
-  if(servings)continue;
   if(inIngredients||/^\d/.test(line)||amount.test(line)||tail.test(line)){
    const parts=inIngredients?splitPairedIngredient(line):[line];
    for(const part of parts){const item=ingredient(part);if(item){inIngredients=true;ingredients.push(item);if(item.needsReview)warnings.push("Check quantity and unit: "+item.name);}}
   }
  }
+ if(uncertainYield){yieldCount=null;warnings.push('The yield is unclear or conflicting. Enter the actual number of portions.');}
  if(!yieldCount)warnings.unshift("Confirm number of portions.");
  if(!ingredients.length)warnings.push("No ingredients identified. Check the source.");
  return {name:name||"Scanned recipe",yield:yieldCount,ingredients,warnings,requiresReview:true};

@@ -55,3 +55,28 @@ export function parseRecipeCsv(text){
  if(!recipe.name||!recipe.yield||!ingredients.length||ingredients.length>40)throw Error('Enter a recipe name, a portion count and 1 to 40 ingredients.');
  return {...recipe,sellingPrice:recipe.sellingPrice??0};
 }
+
+// Separate editable template from the printable report. Reject lossy conversions.
+export function recipeTemplateCsv(dish){
+ const header=['Recipe','Ingredient','Quantity used','Pack quantity','Pack price GBP','Portions','Sell price ex VAT GBP','Unit'];
+ const quote=value=>'"'+String(value).replaceAll('"','""')+'"';
+ const base={kg:'g',g:'g',l:'ml',ml:'ml',each:'each'};
+ const scale=(amount,unit)=>{
+  if(!['kg','l'].includes(unit))return amount;
+  const scaled=Number(amount)*1000,rounded=Number(scaled.toFixed(6));
+  if(Math.abs(scaled-rounded)>Math.abs(scaled)*Number.EPSILON*4)throw Error('Use up to six decimal places in grams or millilitres.');
+  return rounded;
+ };
+ const lines=dish.ingredients.map((row,i)=>{
+  const a=row.qtyUnit,b=row.packUnit;
+  if(!recipeCsvUnits.includes(a)||!recipeCsvUnits.includes(b)||base[a]!==base[b]||row.priceEntered===false||row.price==null||row.price==='')
+   throw Error('Check units and pack price for ingredient '+(i+1)+'.');
+  const same=a===b;
+  return [dish.name,row.name,same?row.qty:scale(row.qty,a),same?row.pack:scale(row.pack,b),row.price,
+   i?'':dish.yield,i?'':dish.sellingPrice,same?a:base[a]];
+ });
+ const csv='\ufeff'+[header,...lines].map(row=>row.map(quote).join(',')).join('\r\n');
+ parseRecipeCsv(csv);
+ if(new Blob([csv]).size>recipeCsvMaxBytes)throw Error('This recipe is too large for a template CSV. Use an account backup.');
+ return csv;
+}

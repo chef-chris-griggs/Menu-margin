@@ -55,7 +55,7 @@ function writeLibrary(items){
   mmWriteUserCache(MM_LIBRARY_KEY,items,mmUser?.id);
 }
 function recipeData(){
-  return {id:currentRecipeId,name:$('recipeName').value.trim()||'Untitled recipe',yield:Math.max(1,Math.floor(Number($('yield').value)||1)),sellingPrice:Number($('sellingPrice').value)||0,targetGp:Number($('targetGp').value)||70,ingredients:rows(),updatedAt:new Date().toISOString()};
+  return {id:currentRecipeId,name:$('recipeName').value.trim()||'Untitled recipe',yield:$('yield').value===''?'':Number($('yield').value),sellingPrice:Number($('sellingPrice').value)||0,targetGp:$('targetGp').value===''?'':Number($('targetGp').value),ingredients:rows(),updatedAt:new Date().toISOString()};
 }
 function refreshLibrary(selectedId=currentRecipeId){
   const select=$('recipeSelect'),cards=$('recipeCards'),empty=$('recipeEmpty'),items=readLibrary().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
@@ -307,6 +307,42 @@ function mmIngredientCost(r){
   return {cost,incompatible,complete,invalid};
 }
 
+// Compare unrounded GP in the editor, supplier alerts and recipe review.
+function mmBelowTarget(gp,target){return target-gp>1e-9}
+function mmMinimumPrice(portion,target){
+ const pennies=portion*100000/(1000-Math.round(target*10));
+ // Snap floating point noise at exact pennies. Never round the portion first.
+ const nearest=Math.round(pennies);
+ const exact=nearest>0&&Math.abs(pennies-nearest)<=Number.EPSILON*8*Math.max(1,pennies);
+ return (exact?nearest:Math.ceil(pennies))/100;
+}
+function mmRecipeInputError(){
+ const count=$('yield'),sale=$('sellingPrice'),goal=$('targetGp');
+ const bad=field=>field.validity?.badInput;
+ const tests=[
+  [count,bad(count)||!Number.isSafeInteger(Number(count.value))||Number(count.value)<1,'Enter a whole number of portions above zero.'],
+  [sale,bad(sale)||!Number.isFinite(Number(sale.value))||Number(sale.value)<0||sale.validity?.stepMismatch,'Enter a non-negative selling price in whole pennies or leave it blank.'],
+  [goal,bad(goal)||!(Number(goal.value)>=1&&Number(goal.value)<=99.9)||goal.validity?.stepMismatch,'Enter a GP target from 1% to 99.9% in steps of 0.1%.']
+ ];
+ for(const [field,invalid] of tests)field.setAttribute('aria-invalid',String(Boolean(invalid)));
+ return tests.find(([,invalid])=>invalid);
+}
+function mmRecipeReady(){
+ const issue=mmRecipeInputError();
+ if(!issue)return true;
+ setActiveView('costing');calculate();issue[0].focus();showToast(issue[2]);return false;
+}
+function mmOutputWarnings(lines){
+ const warnings=[];
+ for(const {r,complete} of lines){
+  const label=r.name||'Unnamed ingredient';
+  if(complete&&r.priceBasis!=='ex_vat')warnings.push(label+(r.priceBasis==='inc_vat'?' includes VAT. No VAT deducted.':' has an unconfirmed VAT basis.'));
+  if(r.priceLinkIssue)warnings.push(label+' (supplier price link) '+r.priceLinkIssue);
+ }
+ if(warnings.length)warnings.unshift('Provisional GP. Check ingredient prices before pricing this dish.');
+ return warnings;
+}
+
 function calculate(){
  const list=rows();let total=0,mismatch=0,incomplete=0,invalid=0;
  list.forEach((r,i)=>{
@@ -324,16 +360,21 @@ function calculate(){
    tr.querySelectorAll('.qty-unit,.pack-unit').forEach(el=>{el.style.borderColor=result.incompatible?'#a63d40':'';el.setAttribute('aria-invalid',result.incompatible?'true':'false')});
   }
  });
- const completeCosting=list.some(mmIngredientTouched)&&!incomplete&&!invalid&&!mismatch;
- const portions=Math.max(1,Math.floor(Number($('yield').value)||1)),portion=total/portions,price=Math.max(0,Number($('sellingPrice').value)||0),gp=completeCosting&&price>0?price-portion:null,gpp=gp!==null?(gp/price)*100:null,food=gp!==null?(portion/price)*100:null,target=Math.min(99.9,Math.max(1,Number($('targetGp').value)||70)),targetPrice=portion/(1-target/100);
- $('batchCost').textContent=money(total);$('batchDetail').textContent=(completeCosting?'':'Partial cost — complete all ingredient prices. ')+`Across ${portions} portion${portions===1?'':'s'}`;$('portionCost').textContent=completeCosting?money(portion):'—';$('grossProfit').textContent=gp!==null?money(gp):'—';$('foodCostPct').textContent=food===null?'—':food.toFixed(1)+'%';$('gpPct').textContent=gpp===null?'—':gpp.toFixed(1)+'%';$('targetPrice').textContent=completeCosting?money(targetPrice):'—';$('useTarget').disabled=!completeCosting;
+ const issue=mmRecipeInputError();
+ const completeCosting=!issue&&list.some(mmIngredientTouched)&&!incomplete&&!invalid&&!mismatch;
+ const portions=Number($('yield').value),portion=completeCosting?total/portions:null;
+ const price=Number($('sellingPrice').value),gp=completeCosting&&price>0?price-portion:null;
+ const gpp=gp!==null?(gp/price)*100:null,food=gp!==null?(portion/price)*100:null;
+ const target=Number($('targetGp').value),targetPrice=completeCosting?mmMinimumPrice(portion,target):null;
+ $('batchCost').textContent=money(total);$('batchDetail').textContent=issue?issue[2]:(completeCosting?'':'Partial cost — complete all ingredient prices. ')+`Across ${portions} portion${portions===1?'':'s'}`;$('portionCost').textContent=completeCosting?money(portion):'—';$('grossProfit').textContent=gp!==null?money(gp):'—';$('foodCostPct').textContent=food===null?'—':food.toFixed(1)+'%';$('gpPct').textContent=gpp===null?'—':gpp.toFixed(1)+'%';$('targetPrice').textContent=completeCosting?money(targetPrice):'—';$('useTarget').disabled=!completeCosting||!(targetPrice>0&&Number.isFinite(targetPrice));
  $('mobilePortion').textContent=completeCosting?money(portion):'—';$('mobileGp').textContent=gpp===null?'—':gpp.toFixed(1)+'%';
  const status=$('status');status.className='status';
- if(!list.some(r=>mmIngredientCost(r).complete)){status.textContent='Add ingredient names, quantities and pack prices to calculate a meaningful GP.'}
+ if(issue){status.classList.add("bad");status.textContent=issue[2]}
+ else if(!list.some(r=>mmIngredientCost(r).complete)){status.textContent='Add ingredient names, quantities and pack prices to calculate a meaningful GP.'}
  else if(!completeCosting){status.textContent='Costing incomplete — finish every ingredient before calculating GP.'}
  else if(price<=0){status.textContent='Enter a selling price to see your GP.'}
  else if(gpp<0){status.classList.add('bad');status.textContent='Warning: your food cost is higher than your selling price.'}
- else if(gpp<target){status.classList.add('bad');status.textContent=`Below your ${target}% GP target by ${(target-gpp).toFixed(1)} percentage points.`}
+ else if(mmBelowTarget(gpp,target)){status.classList.add('bad');status.textContent=`Below your ${target}% GP target by ${target-gpp<0.1?'less than 0.1':(target-gpp).toFixed(1)} percentage points.`}
  else{status.classList.add('good');status.textContent=`On or above your ${target}% GP target. Check labour, waste and overheads separately.`}
  const warnings=[];
  if(invalid)warnings.push(`${invalid} ingredient line${invalid===1?' contains':'s contain'} a negative or invalid quantity or price and is excluded from the total.`);
@@ -347,12 +388,14 @@ function calculate(){
 }
 
 function loadRecipe(d){
+  if(typeof mmCancelDraftTimer==='function')mmCancelDraftTimer();
   currentRecipeId=d.id||null;
-  $('recipeName').value=d.name||'';$('yield').value=d.yield||1;$('sellingPrice').value=d.sellingPrice??0;$('targetGp').value=d.targetGp??70;
+  $('recipeName').value=d.name||'';$('yield').value=d.yield??1;$('sellingPrice').value=d.sellingPrice??0;$('targetGp').value=d.targetGp??70;
   $('ingredients').innerHTML='';mmLoadingRecipe=true;try{(d.ingredients||[]).forEach(addRow);if(!(d.ingredients||[]).length)addRow({name:'',qty:'',pack:'',price:''});}finally{mmLoadingRecipe=false;}
   hasUnsavedChanges=false;calculate();updateRecipeHeader();refreshLibrary(currentRecipeId);
 }
 async function saveCurrentRecipe(){
+ if(!mmRecipeReady())return;
   let savedOnDevice=false;
   try{
     const items=mmReadStoredLibrary();const data=recipeData();
@@ -398,7 +441,7 @@ $('ingredients').addEventListener('keydown',event=>{
   else if(index===fields.length-1){$('addIngredient').focus();showToast('Ingredient ready. Tap “Add next ingredient” to continue.');}
 });
 ['yield','sellingPrice','targetGp','recipeName'].forEach(id=>$(id).addEventListener('input',()=>{hasUnsavedChanges=true;calculate();updateRecipeHeader()}));
-$('useTarget').addEventListener('click',()=>{$('sellingPrice').value=(Number($('targetPrice').textContent.replace(/[£,]/g,''))||0).toFixed(2);hasUnsavedChanges=true;calculate();$('sellingPrice').focus()});
+$('useTarget').addEventListener('click',()=>{$('sellingPrice').value=(Number($('targetPrice').textContent.replace(/[£,]/g,''))||0).toFixed(2);hasUnsavedChanges=true;calculate();updateRecipeHeader();mmSaveRecipeDraftSoon();$('sellingPrice').focus()});
 $('viewSummary').addEventListener('click',()=>{$('summary').scrollIntoView({behavior:'smooth',block:'start'})});
 $('saveRecipe').addEventListener('click',saveCurrentRecipe);
 function startNewRecipe(){
@@ -454,6 +497,7 @@ $('renameRecipe').addEventListener('click',()=>renameRecipeById($('recipeSelect'
 $('deleteRecipe').addEventListener('click',()=>deleteRecipeById($('recipeSelect').value));
 $('recipeName').addEventListener('input',updateRecipeHeader);
 $('printBtn').addEventListener('click',()=>{
+ if(!mmRecipeReady())return;
   try {
     calculate();
     const d = recipeData();
@@ -473,12 +517,12 @@ $('printBtn').addEventListener('click',()=>{
     const gpPercent = printComplete&&sellPrice > 0 ? (gpValue / sellPrice) * 100 : null;
     const foodPercent = printComplete&&sellPrice > 0 ? (portionCost / sellPrice) * 100 : null;
     const target = Math.min(99.9, Math.max(1, Number(d.targetGp) || 70));
-    const targetPrice = portionCost / (1 - target / 100);
+    const targetPrice = mmMinimumPrice(portionCost,target);
     const ingredientRows = printLines.map(line => {
       const r=line.r, costLabel=line.incompatible?'Check units':line.complete?moneyPrint(line.cost):'Incomplete';
       return `<tr><td>${escapeHtml(r.name || '—')}</td><td>${escapeHtml(r.qty)} ${escapeHtml(r.qtyUnit||'g')}</td><td>${escapeHtml(r.pack)} ${escapeHtml(r.packUnit||'g')}</td><td>${r.priceEntered===false?'Not priced':moneyPrint(r.price)}</td><td>${costLabel}</td></tr>`;
     }).join('');
-    const printWarnings=[];
+    const printWarnings=mmOutputWarnings(printLines);
     if(printMismatchCount)printWarnings.push(`${printMismatchCount} ingredient line${printMismatchCount===1?' has':'s have'} incompatible units and was excluded from the total.`);
     if(printIncompleteCount)printWarnings.push(`${printIncompleteCount} incomplete ingredient line${printIncompleteCount===1?' was':'s were'} excluded from the total.`);
     const printHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(d.name)} — Recipe</title><style>
@@ -528,6 +572,7 @@ $('printBtn').addEventListener('click',()=>{
 });
 // v0.7.1: export monetary CSV fields rounded to 2 decimal places.
 $('exportCsv').addEventListener('click',async()=>{
+ if(!mmRecipeReady())return;
  const d=recipeData();
  const exportLines=d.ingredients.filter(mmIngredientTouched).map(r=>({r,...mmIngredientCost(r)}));
  const total=exportLines.reduce((sum,line)=>sum+line.cost,0);
@@ -546,6 +591,7 @@ $('exportCsv').addEventListener('click',async()=>{
   [],
   ['Ingredient','Quantity used','Pack size','Pack price (£)','Cost used (£)'],
   ...exportLines.map(line=>{const r=line.r;return [r.name,`${r.qty} ${r.qtyUnit||'g'}`,`${r.pack} ${r.packUnit||'g'}`,r.priceEntered===false?'':(Number(r.price)||0).toFixed(2),line.incompatible?'CHECK UNITS':line.complete?line.cost.toFixed(2):'INCOMPLETE']}),
+  ...mmOutputWarnings(exportLines).map(message=>['Warning',message]),
   ...(mismatchCount?[[],['Warning',`${mismatchCount} ingredient line(s) use incompatible units and were excluded from totals.`]]:[]),
   ...(incompleteCount?[[],['Warning',`${incompleteCount} incomplete ingredient line(s) were excluded from totals.`]]:[]),
   [],

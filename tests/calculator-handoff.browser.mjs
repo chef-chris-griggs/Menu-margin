@@ -199,6 +199,10 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
     const handoff=site.getByText(/Your dish is in the app tab/);
     await handoff.waitFor();
     assert.match(await handoff.textContent(), /opens in another browser, come back to the app tab and sign in/);
+    await signup.locator('#dishReceipt').waitFor({state:'visible'});
+    await site.locator('#sellPrice').fill('12.78');
+    assert.match(await site.locator('#dishTransferStatus').textContent(),/changed the dish/);
+    assert.match(await site.locator('#carryDish').textContent(),/Send updated dish/);
     assert.ok(!signup.url().includes('Soup')&&!signup.url().includes('burger'));
     await signup.reload();
     const source=signup.locator('#mmSignupSourceField');
