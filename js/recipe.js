@@ -396,6 +396,10 @@ function loadRecipe(d){
 }
 async function saveCurrentRecipe(){
  if(!mmRecipeReady())return;
+ if(!$('recipeName').value.trim()&&!rows().some(mmIngredientTouched)){
+  setActiveView('costing');$('recipeName').focus();
+  showToast('Enter a dish name or add an ingredient before saving.');return;
+ }
   let savedOnDevice=false;
   try{
     const items=mmReadStoredLibrary();const data=recipeData();
@@ -404,7 +408,7 @@ async function saveCurrentRecipe(){
     if(index>=0)items[index]=data;else items.push(data);
     writeLibrary(items);savedOnDevice=true;
     window.mmTrackFirstUse?.('first_recipe_saved', mmUser?.id);
-    currentRecipeId=data.id;hasUnsavedChanges=false;refreshLibrary(currentRecipeId);updateRecipeHeader();mmClearRecipeDraft();
+    currentRecipeId=data.id;hasUnsavedChanges=false;refreshLibrary(currentRecipeId);updateRecipeHeader();mmClearRecipeDraft({activeOnly:true});
     if(!mmUser || !mmCloudReady) { showToast(`Saved “${data.name}” on this device. It will sync when you are online.`); if(mmUser)mmAuthMessage('Saved on this device. Cloud sync will resume when online.'); return; }
     mmAuthMessage('Saving recipe to your cloud account…');
     const res=await mmSyncCloud();
@@ -448,6 +452,7 @@ function startNewRecipe(){
   if(hasUnsavedChanges){
     const continueNew=confirm('Start a new recipe? Any unsaved changes to the current recipe will be lost. Tap Cancel to save the current recipe first.');
     if(!continueNew)return;
+    mmClearRecipeDraft({activeOnly:true});
   }
   currentRecipeId=null;
   $('recipeName').value='';
@@ -469,7 +474,10 @@ $('recipeSelect').addEventListener('change',updateLibraryButtons);
 function openRecipeById(id){
   if(!id)return;
   if(!maybeSaveChanges())return;
-  const item=readLibrary().find(r=>r.id===id);if(item){loadRecipe(item);setActiveView('costing');showToast(`Opened “${item.name}”.`)}
+  const item=readLibrary().find(r=>r.id===id);
+  if(item){
+    if(hasUnsavedChanges)mmClearRecipeDraft({activeOnly:true});
+    loadRecipe(item);setActiveView('costing');showToast(`Opened “${item.name}”.`)}
 }
 function renameRecipeById(id){
   if(!id)return;
@@ -479,7 +487,13 @@ function renameRecipeById(id){
     if(name===null)return;if(!name.trim()){alert('Please enter a recipe name.');return;}
     if(mmUser?.id!==userId){showToast('The signed-in account changed. The recipe was not renamed.');return;}
     items[index]={...item,name:name.trim(),updatedAt:new Date().toISOString()};
-    writeLibrary(items);if(currentRecipeId===id){$('recipeName').value=name.trim();hasUnsavedChanges=true;mmSaveRecipeDraftSoon();updateRecipeHeader()}refreshLibrary(id);showToast(`Renamed recipe to “${name.trim()}”.`);
+    writeLibrary(items);
+    if(currentRecipeId===id){
+      $('recipeName').value=name.trim();
+      if(hasUnsavedChanges)mmSaveRecipeDraftSoon();
+      updateRecipeHeader();
+    }
+    refreshLibrary(id);showToast(`Renamed recipe to “${name.trim()}”.`);
   }catch(e){showToast('Could not rename recipe. Browser storage may be unavailable. '+e.message)}
 }
 function deleteRecipeById(id){
@@ -489,7 +503,7 @@ function deleteRecipeById(id){
     if(currentRecipeId===id&&!maybeSaveChanges())return;
     if(!confirm(`Delete “${item.name}” from your account and synced devices? Download a backup first if you may need it.`))return;
     if(mmUser?.id!==userId){showToast('The signed-in account changed. The recipe was not deleted.');return;}
-    writeLibrary(items.filter(r=>r.id!==id));if(currentRecipeId===id){currentRecipeId=null;loadRecipe({name:'',yield:10,sellingPrice:0,targetGp:70,ingredients:[]});hasUnsavedChanges=false;mmClearRecipeDraft()}refreshLibrary();showToast(`Deleted “${item.name}” from your account.`);
+    writeLibrary(items.filter(r=>r.id!==id));if(currentRecipeId===id){currentRecipeId=null;loadRecipe({name:'',yield:10,sellingPrice:0,targetGp:70,ingredients:[]});hasUnsavedChanges=false;mmClearRecipeDraft({activeOnly:true})}refreshLibrary();showToast(`Deleted “${item.name}” from your account.`);
   }catch(e){showToast('Could not delete recipe. '+e.message)}
 }
 $('openRecipe').addEventListener('click',()=>openRecipeById($('recipeSelect').value));

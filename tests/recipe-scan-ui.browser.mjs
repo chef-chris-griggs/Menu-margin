@@ -60,12 +60,31 @@ try{
  await page.locator('#recipeScanRows tr').nth(1).locator('input[type=search]').fill('Test supplier');
  await onion.selectOption('onion');
  assert.match(await page.locator('#recipeScanTotals').textContent(),/Batch cost: £12.00 · Per portion: £1.20 · GP: 88.0%/);
+ await page.evaluate(()=>{window.scanRecovery=[];window.mmSaveRecipeDraft=()=>{window.scanRecovery.push(recipeData());return true;};});
+ for(const [selector,value,fixed,warning] of [
+  ['#recipeScanSellingPrice','10.005','10',/whole pennies/],
+  ['#recipeScanSellingPrice','-1','10',/non-negative/],
+  ['#recipeScanYield','100001','10',/100,000/],
+  ['#recipeScanYield','2.5','10',/whole number/]
+ ]){
+  await page.locator(selector).fill(value);
+  await page.locator('#recipeScanImport').click();
+  assert.equal(await page.locator('#recipeScanReview').isVisible(),true);
+  assert.equal(await page.locator(selector).getAttribute('aria-invalid'),'true');
+  const totals=await page.locator('#recipeScanTotals').textContent();
+  assert.match(totals,warning);assert.doesNotMatch(totals,/GP:/);
+  assert.equal(await page.evaluate(()=>window.scanRecovery.length),0);
+  await page.locator(selector).fill(fixed);
+  assert.equal(await page.locator(selector).getAttribute('aria-invalid'),'false');
+ }
+ assert.match(await page.locator('#recipeScanTotals').textContent(),/GP: 88.0%/);
  await page.locator('#recipeScanReview').screenshot({path:process.argv.includes('--webkit')?'/tmp/mep-scanner-webkit.png':'/tmp/mep-scanner-chromium.png'});
  if(process.argv.includes('--webkit'))assert.equal(await page.locator('#recipeScanRows').evaluate(node=>getComputedStyle(node.querySelector('tr')).display),'block');
  await onion.selectOption('');
 
  await page.locator('#recipeScanImport').click();
  assert.equal(await page.locator('#recipeName').inputValue(),'Chicken curry');
+ assert.deepEqual(await page.evaluate(()=>window.scanRecovery.map(r=>[r.name,r.yield,r.ingredients.length,r.id])),[['Chicken curry',10,3,null]]);
  assert.equal(await page.locator('#ingredients tr').count(),3);
  assert.equal(await page.locator('#ingredients tr').first().locator('.qty').inputValue(),'1');
  const price=await page.locator('#ingredients tr').first().locator('.price').inputValue();

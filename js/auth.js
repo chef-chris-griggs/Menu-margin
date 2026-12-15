@@ -388,13 +388,15 @@ function mmShowSubscriptionGate(user){
 }
 function mmLoadCurrentAccountData(result){
   const list=result?.recipes||mmReadUserCache(MM_LIBRARY_KEY,mmUser.id);
-  const draft=mmRawJson(mmDraftKey(mmUser.id),null);
+  const rawDraft=localStorage.getItem(mmDraftKey(mmUser.id));
+  const draft=mmParseJson(rawDraft,null);
+  mmEditorDraft=null;
   let chosen=null,recoveredDraft=false;
   const pending=document.getElementById('pendingDraft');pending.hidden=true;
   if(draft?.recipe&&draft.savedAt){
     const saved=list.find(item=>item.id===draft.recipe.id),savedAt=Date.parse(draft.savedAt)||0,cloudAt=Date.parse(saved?.updatedAt||'')||0;
     if(savedAt>cloudAt&&!draft.deferred&&confirm('Restore your unsaved recipe draft? Choose Cancel to review it later.')){
-      chosen=draft.recipe;recoveredDraft=true;showToast('Recovered your unsaved draft. Save recipe to sync it to your account.');
+      chosen=draft.recipe;recoveredDraft=true;mmEditorDraft=rawDraft;showToast('Recovered your unsaved draft. Save recipe to sync it to your account.');
     }else if(savedAt<=cloudAt){mmClearRecipeDraft();}
     else{
       pending.hidden=false;
@@ -407,7 +409,7 @@ function mmLoadCurrentAccountData(result){
   if(!chosen&&list.length)chosen=[...list].sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''))[0];
   if(chosen)loadRecipe(chosen);
   else{currentRecipeId=null;loadRecipe({name:'',yield:10,sellingPrice:0,targetGp:70,ingredients:[]});hasUnsavedChanges=false;}
-  if(recoveredDraft)hasUnsavedChanges=true;
+  if(recoveredDraft){hasUnsavedChanges=true;updateRecipeHeader();}
   refreshLibrary(currentRecipeId);renderPriceBook();
 }
 // The dashboard link is shown only after a successful owner-gated RPC.
@@ -476,19 +478,31 @@ function mmEnterApp(user,force=false){
   }).finally(()=>{if(mmEntryUserId===user.id){mmEntryPromise=null;mmEntryUserId=null;}});
   mmEntryPromise=run;return run;
 }
+// Only clear a recovery copy this editor wrote or restored. A different
+// tab may have put a newer draft in the same account's recovery slot.
+let mmEditorDraft=null;
 function mmCancelDraftTimer(){clearTimeout(mmDraftTimer);mmDraftTimer=null;}
 function mmSaveRecipeDraft(){
   mmCancelDraftTimer();
   if(!mmUser||typeof recipeData!=='function')return;
   try{
-    localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify({recipe:recipeData(),savedAt:new Date().toISOString()}));
+    const raw=JSON.stringify({recipe:recipeData(),savedAt:new Date().toISOString()});
+    localStorage.setItem(mmDraftKey(mmUser.id),raw);
+    mmEditorDraft=raw;
     document.getElementById('pendingDraft').hidden=true;return true;
   }catch(error){mmAuthMessage('Could not save an edit recovery copy. Please use Save recipe before leaving this page.');}
 }
-function mmClearRecipeDraft(){
+function mmClearRecipeDraft({activeOnly=false}={}){
  mmCancelDraftTimer();
- if(mmUser)localStorage.setItem(mmDraftKey(mmUser.id),'');
- document.getElementById('pendingDraft').hidden=true;
+ if(!mmUser)return;
+ const key=mmDraftKey(mmUser.id);
+ try{
+  if(activeOnly&&(!mmEditorDraft||localStorage.getItem(key)!==mmEditorDraft))return;
+  localStorage.removeItem(key);
+  document.getElementById('pendingDraft').hidden=true;
+ }catch{
+  mmAuthMessage('Could not clear the recovery copy. You may be asked to review it again.');
+ }finally{mmEditorDraft=null;}
 }
 function mmSaveRecipeDraftSoon(){
  mmCancelDraftTimer();
@@ -510,6 +524,7 @@ document.getElementById('discardPending').addEventListener('click',()=>{
  if(draft?.deferred&&confirm('Discard this recovery draft from this device?'))mmClearRecipeDraft();
 });
 function mmClearPrivateUi(){
+  mmEditorDraft=null;
   document.getElementById('pendingDraft').hidden=true;
   document.getElementById('dishReceipt').hidden=true;
   if(typeof clearInvoiceScanner==='function')clearInvoiceScanner();
@@ -799,7 +814,7 @@ document.getElementById('mmBillingSignOut').addEventListener('click',()=>mmSignO
 document.getElementById('mmRetryStartup').addEventListener('click',async()=>{const {data,error}=await mmSupabase.auth.getSession();if(error)mmAuthMessage('Could not reconnect: '+error.message);else if(data.session)await mmEnterApp(data.session.user,true);});
 document.addEventListener('input',event=>{if(event.target?.closest('#view-costing'))mmSaveRecipeDraftSoon();});
 document.addEventListener('change',event=>{if(event.target?.closest('#view-costing'))mmSaveRecipeDraftSoon();});
-document.addEventListener('click',event=>{if(event.target?.closest('#view-costing .remove-row, #addIngredient, #newRecipe'))mmSaveRecipeDraftSoon();});
+document.addEventListener('click',event=>{if(event.target?.closest('#view-costing .remove-row, #view-costing .price-link-toggle, #addIngredient, #newRecipe'))mmSaveRecipeDraftSoon();});
 // A popup, refresh or email handoff can hide this page before recipe.js loads.
 function mmPersistBeforeLeave(){if(mmAppBooted&&hasUnsavedChanges)mmSaveRecipeDraft();}
 window.addEventListener('beforeunload',event=>{
