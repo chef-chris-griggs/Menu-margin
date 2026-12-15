@@ -18,6 +18,17 @@ function selection(tr,prices=book()){
  return compatibleRecipeProduct(product,tr.querySelector('.scan-unit').value)?product:null;
 }
 function ownPrice(tr){return {pack:tr.querySelector('.scan-pack').value,packUnit:tr.querySelector('.scan-pack-unit').value,price:tr.querySelector('.scan-pack-price').value,priceBasis:tr.querySelector('.scan-pack-vat').value};}
+function reviewNumbers(){
+ const yieldField=el('recipeScanYield'),sale=el('recipeScanSellingPrice');
+ const portions=Number(yieldField.value),sell=Number(sale.value);
+ const badYield=!Number.isInteger(portions)||portions<1||portions>100000;
+ const badSale=sale.validity.badInput||sale.validity.stepMismatch||!Number.isFinite(sell)||sell<0;
+ yieldField.setAttribute('aria-invalid',String(badYield));
+ sale.setAttribute('aria-invalid',String(badSale));
+ const error=badYield?'Enter a whole number of portions from 1 to 100,000.':
+  badSale?'Enter a non-negative selling price in whole pennies or leave it blank.':'';
+ return {portions,sell,error,field:badYield?yieldField:sale};
+}
 function totals(){
  if(rendering)return;
  const prices=book();
@@ -31,9 +42,9 @@ function totals(){
   notice.textContent=cost===null?(manual?'Enter a pack size, compatible pack unit and pack price.':'Unpriced — select a supplier product or enter a pack price.'):money(cost)+' · '+(manual?'Own price':'Confirmed supplier price');
   if(cost===null)missing++;else{total+=cost;const basis=manual?.priceBasis??product.priceBasis;if(!['ex_vat','inc_vat'].includes(basis))unknownVat++;if(basis==='inc_vat')includedVat++;}
  }
- const portions=Number(el('recipeScanYield').value),sell=Number(el('recipeScanSellingPrice').value);
- const complete=!missing&&el('recipeScanRows').children.length>0&&Number.isInteger(portions)&&portions>0;
- el('recipeScanTotals').textContent=(complete?'Batch cost: ':'Partial cost: ')+money(total)+(complete?' · Per portion: '+money(total/portions):' · Complete all quantities, units, prices and portions for full costing.')+(complete&&sell>0?' · GP: '+((sell-total/portions)/sell*100).toFixed(1)+'%':' · Enter the actual selling price per portion to calculate GP.')+(unknownVat?' · VAT basis unconfirmed for '+unknownVat+' price(s).':'')+(includedVat?' · Some prices include VAT; no VAT has been deducted.':'');
+ const {portions,sell,error}=reviewNumbers();
+ const complete=!missing&&el('recipeScanRows').children.length>0&&!error;
+ el('recipeScanTotals').textContent=(complete?'Batch cost: ':'Partial cost: ')+money(total)+(complete?' · Per portion: '+money(total/portions):' · Complete all quantities, units, prices and portions for full costing.')+(error?' · '+error:complete&&sell>0?' · GP: '+((sell-total/portions)/sell*100).toFixed(1)+'%':' · Enter the actual selling price per portion to calculate GP.')+(unknownVat?' · VAT basis unconfirmed for '+unknownVat+' price(s).':'')+(includedVat?' · Some prices include VAT; no VAT has been deducted.':'');
 }
 function addRow(item={}){
  const index=++rowSequence,tr=document.createElement('tr');
@@ -96,8 +107,10 @@ async function scan(){
 function importRecipe(){
  if(!parsed)return;
  if(!user()||user()!==scanUser){el('recipeScanReview').hidden=true;parsed=null;status('Account changed. Scan again in the current account.');return;}
- const name=el('recipeScanName').value.trim(),yieldCount=Number(el('recipeScanYield').value),selling=el('recipeScanSellingPrice').value.trim(),sellingPrice=Number(selling);
- if(!name||!Number.isInteger(yieldCount)||yieldCount<1||yieldCount>100000||!Number.isFinite(sellingPrice)||sellingPrice<0){status('Enter a recipe name, valid portions and a non-negative selling price.');return;}
+ const name=el('recipeScanName').value.trim();
+ if(!name){status('Enter a recipe name.');el('recipeScanName').focus();return;}
+ const {portions:yieldCount,sell:sellingPrice,error,field}=reviewNumbers();
+ if(error){totals();field.focus();return;}
  const prices=book();let invalidSelection=false;
  const items=[...el('recipeScanRows').children].map(tr=>{
   const product=selection(tr,prices);if(tr.querySelector('.recipe-supplier-match').value&&(!product||tr.dataset.supplierSnapshot!==productSnapshot(product))){invalidSelection=true;tr.querySelector('.recipe-supplier-match').value='';delete tr.dataset.supplierSnapshot;tr.dispatchEvent(new Event('refreshmatches'));}
@@ -108,13 +121,15 @@ function importRecipe(){
  if(items.some(x=>x.manual&&recipeScanManualCost(x.qty,x.qtyUnit,x.manual)===null)){status('Complete each manual pack size, compatible pack unit and whole pack price before importing. Zero is allowed only when you enter it explicitly.');return;}
  if(typeof hasUnsavedChanges!=='undefined'&&hasUnsavedChanges&&!window.confirm('Replace your current unsaved recipe with the scanned recipe?'))return;
  const unpriced=items.filter(x=>!x.product&&!x.manual).length;
- if(!window.confirm('Have you checked all ingredients, quantities and prices? '+(unpriced?unpriced+' ingredient(s) have no price. Their pack prices will be blank and GP will remain unavailable until priced. ':'')+'Import for costing without saving?'))return;
+ if(!window.confirm('Have you checked all ingredients, quantities and prices? '+(unpriced?unpriced+' ingredient(s) have no price. Their pack prices will be blank and GP will remain unavailable until priced. ':'')+'Import for costing with a recovery copy on this device? Choose Save recipe later to add it to your library.'))return;
  if(user()!==scanUser){resetReview();status('Account changed. Scan again in the current account.');return;}
  const latestPrices=book();
  if(items.some(x=>x.product&&!latestPrices.some(p=>p.id===x.product.id&&compatibleRecipeProduct(p,x.qtyUnit)&&productSnapshot(p)===x.signature))){for(const tr of el('recipeScanRows').children)tr.dispatchEvent(new Event('refreshmatches'));totals();status('Supplier details changed while confirming. Review and select again.');return;}
  const imported=prepareRecipeImport({...parsed,name,yield:yieldCount,ingredients:items});imported.sellingPrice=sellingPrice;
  imported.ingredients.forEach((ingredient,i)=>{const p=items[i].product,manual=items[i].manual;if(p)Object.assign(ingredient,{priceBookId:p.id,priceLinkMode:'linked',pack:Number(p.packBase),packUnit:p.baseUnit,price:Number(p.price),priceEntered:true,priceBasis:p.priceBasis||'unknown'});else if(manual)Object.assign(ingredient,{priceBookId:null,priceLinkMode:'manual',pack:Number(manual.pack),packUnit:manual.packUnit,price:Number(manual.price),priceEntered:true,priceBasis:manual.priceBasis});});
- loadRecipe(imported);currentRecipeId=null;hasUnsavedChanges=true;calculate();updateRecipeHeader();el('recipeScanReview').hidden=true;el('recipeScanFile').value='';parsed=null;clearSource();setActiveView('costing');showToast('Recipe imported for costing. Check unmatched ingredients and GP, then Save recipe.');
+ loadRecipe(imported);currentRecipeId=null;hasUnsavedChanges=true;calculate();updateRecipeHeader();
+ if(typeof mmSaveRecipeDraft==='function')mmSaveRecipeDraft();
+ el('recipeScanReview').hidden=true;el('recipeScanFile').value='';parsed=null;clearSource();setActiveView('costing');showToast('Recipe imported for costing. Check unmatched ingredients and GP, then Save recipe.');
 }
 el('recipeScanStart').addEventListener('click',scan);el('recipeScanImport').addEventListener('click',importRecipe);el('recipeScanAdd').addEventListener('click',()=>addRow());
 for(const id of ['recipeScanYield','recipeScanSellingPrice'])el(id).addEventListener('input',totals);

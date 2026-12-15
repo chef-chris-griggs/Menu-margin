@@ -167,6 +167,52 @@ try{
  assert.equal(await page.locator('#resumeRecipeDraft').isVisible(),false);
  assert.notEqual(await page.locator('#recipeName').inputValue(),'Kitchen draft');
  checks.push('Resume uses the recovered draft for this account only and does not save it');
+ const empty=await page.evaluate(async()=>{
+  const prior=window.mmTrackFirstUse;
+  let events=0;
+  try{
+   window.mmTrackFirstUse=()=>events++;
+   startNewRecipe();await saveCurrentRecipe();
+   return {events,rows:readLibrary().length,message:document.getElementById('toast').textContent};
+  }finally{window.mmTrackFirstUse=prior;}
+ });
+ assert.equal(empty.events,0);assert.equal(empty.rows,0);assert.match(empty.message,/dish name or add an ingredient/);
+ await page.locator('#recipeName').fill('Keep until confirmed');
+ await page.evaluate(()=>mmSaveRecipeDraft());
+ const draftName=()=>page.evaluate(()=>mmRawJson(mmDraftKey(mmUser.id),null)?.recipe?.name??null);
+ await page.evaluate(()=>{
+  const original=window.confirm;window.confirm=()=>false;
+  try{startNewRecipe();}finally{window.confirm=original;}
+ });
+ assert.equal(await draftName(),'Keep until confirmed');
+ await page.evaluate(()=>startNewRecipe());
+ assert.equal(await draftName(),null);
+ checks.push('Blank saves cannot create a recipe or record a first save. Cancel keeps the draft and confirmed replacement clears it.');
+ await page.locator('#recipeName').fill('Test soup');
+ await page.evaluate(async()=>{mmSaveRecipeDraft();await saveCurrentRecipe();});
+ assert.equal(await draftName(),null);
+ assert.equal(await page.evaluate(()=>readLibrary().length),1);
+ await page.evaluate(()=>{
+  const prior=window.prompt;window.prompt=()=>'Renamed soup';
+  try{renameRecipeById(currentRecipeId);}finally{window.prompt=prior;}
+ });
+ assert.equal(await page.evaluate(()=>hasUnsavedChanges),false);
+ assert.equal(await page.locator('#recipeName').inputValue(),'Renamed soup');
+ await page.evaluate(()=>{
+  document.getElementById('recipeName').value='Discard this edit';
+  hasUnsavedChanges=true;mmSaveRecipeDraft();openRecipeById(currentRecipeId);
+ });
+ assert.equal(await draftName(),null);
+ assert.equal(await page.locator('#recipeName').inputValue(),'Renamed soup');
+ await page.evaluate(async()=>{
+  hasUnsavedChanges=true;mmSaveRecipeDraft();
+  const other={recipe:{name:'Separate recovery',id:null},savedAt:new Date().toISOString(),deferred:true};
+  localStorage.setItem(mmDraftKey(mmUser.id),JSON.stringify(other));
+  await saveCurrentRecipe();
+ });
+ assert.equal(await draftName(),'Separate recovery');
+ checks.push('A clean rename stays saved, reopening clears the discarded edit and saving leaves a different recovery copy alone.');
+
  await page.goto(origin+'/help.html');assert.equal(await page.locator('[data-support-email]').first().textContent(),'admin.menumargin@gmail.com');assert.match(await page.locator('[data-subject]').getAttribute('href'),/^mailto:admin\.menumargin@gmail\.com/);
  for(const file of ['privacy.html','terms.html']){await page.goto(origin+'/'+file);assert.equal(await page.locator('h1').count(),1);}
  checks.push('help, privacy and terms pages load and use the dedicated support inbox');
