@@ -1,15 +1,17 @@
 // Capture callback intent before the Supabase client consumes URL fragments.
 const mmRecoveryCallback=new URL(window.location.href);
 const mmRecoveryFragment=new URLSearchParams(mmRecoveryCallback.hash.slice(1));
-const mmRecoveryRequested=mmRecoveryCallback.searchParams.get('auth')==='recovery'||mmRecoveryFragment.get('type')==='recovery';
+const mmRecoveryRequested=mmRecoveryCallback.searchParams.get('auth')==='recovery'||mmRecoveryFragment.get('type')==='recovery'||mmRecoveryCallback.searchParams.get('type')==='recovery';
+const mmCallbackHasError=[mmRecoveryFragment,mmRecoveryCallback.searchParams].some(params=>params.has('error')||params.has('error_code'));
 const MM_RECOVERY_CONTEXT='menumargin-password-recovery-v1';
-let mmRecoveryMode=mmRecoveryRequested||mmRecoveryFragment.has('error')||mmRecoveryFragment.has('error_code')||mmRecoveryCallback.searchParams.has('error')?'checking':'none',mmRecoveryUserId=null;
+let mmRecoveryMode=mmRecoveryRequested||mmCallbackHasError?'checking':'none',mmRecoveryUserId=null;
 
 function mmRecoveryContext(){try{return JSON.parse(sessionStorage.getItem(MM_RECOVERY_CONTEXT)||'null');}catch{return null;}}
 function mmRecoveryClearUrl(){
  const url=new URL(window.location.href);
  for(const key of ['auth','code','token_hash','type','error','error_code','error_description'])url.searchParams.delete(key);
- if(new URLSearchParams(url.hash.slice(1)).has('access_token')||new URLSearchParams(url.hash.slice(1)).has('error'))url.hash='';
+ const fragment=new URLSearchParams(url.hash.slice(1));
+ if(['access_token','error','error_code','error_description'].some(key=>fragment.has(key)))url.hash='';
  history.replaceState(null,'',url.pathname+url.search+url.hash);
 }
 function mmRecoveryShowError(message){
@@ -76,7 +78,13 @@ async function mmRecoverySubmit(event){
  finally{button.disabled=false;}
 }
 async function mmRecoveryCheckInitial(session){
- if(mmRecoveryFragment.has('error')||mmRecoveryFragment.has('error_code')||mmRecoveryCallback.searchParams.has('error')){mmRecoveryShowError();return true;}
+ if(mmCallbackHasError){
+  // Signup links return to the app root. Only explicit recovery callbacks
+  // should send a chef down the password reset path.
+  mmRecoveryShowError(mmRecoveryRequested?undefined:
+   'This email link may have expired or already been used. Sign in with the email and password you chose. If you still need to confirm your email, you’ll see a Resend confirmation email button.');
+  return true;
+ }
  if(mmRecoveryMode==='none')return false;
  // The SDK can deliver PASSWORD_RECOVERY after getSession/INITIAL_SESSION.
  await new Promise(resolve=>setTimeout(resolve,0));

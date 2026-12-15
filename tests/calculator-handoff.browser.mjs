@@ -91,10 +91,21 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       await phone.getByText('Invalid login credentials',{exact:true}).waitFor();
       assert.equal(await resend.isHidden(),true,'Invalid sign-in does not arm a resend');
       await field.fill('existing@example.invalid');await password.fill('test-password');
+      // Advance the synthetic clock after signup without delaying the test.
+      await phone.evaluate(()=>{window.realNow=Date.now;Date.now=()=>window.realNow()-61000;});
       await phone.locator('#mmSignUp').click();
       await resend.waitFor();
+      assert.equal(await resend.isDisabled(),true);
+      assert.match(await resend.textContent(),/in [0-9]+s/);
+      assert.equal(await phone.locator('#mmSignUp').isHidden(),true);
+      assert.equal(await password.getAttribute('autocomplete'),'current-password');
+      await password.press('Enter');
+      await phone.getByText('Invalid login credentials',{exact:true}).waitFor();
+      assert.equal(await phone.evaluate(()=>__signupOptions.length),1,'Enter signs in without submitting another signup');
+      await phone.evaluate(()=>{Date.now=window.realNow;});
       assert.deepEqual(await phone.evaluate(()=>__confirmationResends),[],'Pending signup never automatically resends');
       await field.fill(email);
+      assert.equal(await phone.locator('#mmSignUp').isVisible(),true,'A typo can be corrected');
       assert.equal(await resend.isHidden(),true,'Editing the address revokes the prior offer');
       await phone.locator('#mmSignIn').click();
       await resend.waitFor();
@@ -121,6 +132,16 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       await phone.evaluate(()=>__finishConfirmationResend({code:'over_email_send_rate_limit',status:429,message:'Provider detail'}));
       await resendStatus.getByText(/Too many email requests right now/).waitFor();
       assert.equal(await resend.isDisabled(),true);
+      await phone.evaluate(()=>{const getNow=Date.now;Date.now=()=>getNow()+61000;});
+      await phone.waitForFunction(()=>!document.getElementById('mmResendConfirmation').disabled);
+      await resend.click();
+      await phone.evaluate(()=>__finishConfirmationResend({status:503,message:'Provider detail'}));
+      await resendStatus.getByText(/Could not request a confirmation email/).waitFor();
+      assert.doesNotMatch(await resendStatus.textContent(),/Provider detail/);
+      await phone.evaluate(()=>{__testClient.auth.signUp=async()=>{throw Error('Simulated outage');};});
+      await phone.locator('#mmSignUp').click();
+      await phone.locator('#mmAuthMessage').filter({hasText:/Could not finish creating/}).waitFor();
+      assert.equal(await phone.locator('#mmSignUp').isEnabled(),true);
       assert.equal(await phone.evaluate(()=>__writes.length),0);
       assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       await phone.close();
