@@ -18,6 +18,7 @@ const sharedWebPageMetadata = new Set([
   'price-per-100g-calculator.html',
   'recipe-scanning-for-chefs.html',
   'what-is-menu-costing.html',
+  'catering-recipe-costing.html',
   'recipe-costing-software.html',
 ]);
 
@@ -100,6 +101,10 @@ for (const url of urls.filter((item) => item !== origin + '/')) {
 const catering = readFileSync(join(root, 'catering-recipe-costing.html'), 'utf8');
 assert(!catering.includes('href="./#try-recipe"'), 'Catering trial funnel points to the homepage instead of calculator');
 assert(catering.includes('href="./free-recipe-costing-calculator#try-recipe"'), 'Catering calculator link is missing');
+for (const slug of ['index','recipe-costing-software','restaurant-menu-pricing-guide','food-gp-calculator','what-is-menu-costing']) {
+  const source = readFileSync(join(root,slug+'.html'),'utf8');
+  assert(/href="\.?\/catering-recipe-costing"/.test(source), slug+' needs a direct link to the catering calculator');
+}
 const gp = readFileSync(join(root, 'food-gp-calculator.html'), 'utf8');
 assert(gp.includes('free food GP and recipe calculator'), 'Food GP page lacks a clear calculator action');
 const homepage = readFileSync(join(root, 'index.html'), 'utf8');
