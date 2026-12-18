@@ -474,6 +474,11 @@ async function run(browserType,viewport) {
     await fries.close();
     const gpPage = await browser.newPage({viewport});
     await gpPage.goto(origin+'/food-gp-calculator.html');
+    const gpNext = gpPage.locator('#gp-next-step');
+    check(await gpNext.isVisible() && (await gpNext.textContent()).includes('changing the portion size or the selling price'), 'GP result should give a practical next step');
+    const gpTrial = gpPage.locator('#gp-next-step + a');
+    check(await gpTrial.getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial', 'GP trial must open signup without forwarding entered figures');
+    check((await gpPage.locator('#gp-next-step + a + p').textContent()).includes('These figures stay on this page'), 'GP tool must not imply a calculation handoff');
     const gpPrice = gpPage.locator('#gp-price');
     const gpCost = gpPage.locator('#gp-cost');
     const gpPercent = gpPage.locator('#gp-percent');
