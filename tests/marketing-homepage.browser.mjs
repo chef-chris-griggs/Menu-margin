@@ -355,6 +355,14 @@ async function run(browserType,viewport) {
           await field('guests').fill('40');
           await field('target').fill('70');
           check(await value('price')==='£13.34' && await value('sales')==='£533.60','round selling price up before totalling');
+          const canapes = seo.locator('section').filter({has:seo.locator('#canapes-cost-per-person')});
+          check(await canapes.isVisible() && (await canapes.textContent()).includes('£5.40 per guest'), 'canapés example must display its example price');
+          await field('cost').fill('151.20');
+          await field('guests').fill('80');
+          await field('target').fill('65');
+          check(await value('per-head')==='£1.89' && await value('price')==='£5.40' &&
+                await value('sales')==='£432.00' && await value('profit')==='£280.80','canapés example must match the published price');
+          await field('target').fill('70');
           await field('cost').fill('100');
           await field('guests').fill('3');
           check(await value('price')==='£111.12','avoid rounding ingredient cost first');
