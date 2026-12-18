@@ -140,6 +140,15 @@ async function run(browserType,viewport) {
     try {
       await packs.addInitScript(()=>localStorage.setItem('mep-analytics-consent-v1',JSON.stringify({value:'rejected',at:Date.now()})));
       await packs.goto(origin+'/price-per-100g-calculator');
+      check(await packs.title()==='Price per 100g Calculator UK | Compare Two Packs', 'pack calculator search title must describe the two-pack comparison');
+      const pageDescription = await packs.locator('meta[name="description"]').getAttribute('content');
+      check(pageDescription.includes('per 100g, per kg and per portion'), 'pack calculator search description must explain the three cost measures');
+      const packPageSchema = JSON.parse(await packs.locator('script[type="application/ld+json"]').textContent());
+      check(packPageSchema.name===await packs.title() && packPageSchema.description===pageDescription &&
+        await packs.locator('meta[property="og:title"]').getAttribute('content')===packPageSchema.name &&
+        await packs.locator('meta[property="og:description"]').getAttribute('content')===pageDescription,
+        'pack calculator search, social and WebPage metadata must agree');
+
       const read = id=>packs.locator('#'+id).textContent();
       const fillPack = (id, value)=>packs.locator('#'+id).fill(value);
       check(await read('hundred-a')==='£0.60' && await read('kilo-b')==='£6.80', 'mixed kg and g pack costs');
