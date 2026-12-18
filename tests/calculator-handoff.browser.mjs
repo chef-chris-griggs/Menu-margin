@@ -40,6 +40,7 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
             getSession:async()=>({data:{session:isConfirmation?{user}:null}}),
             onAuthStateChange(callback){authListeners.push(callback);},
             async signInWithPassword({email:address,password}){
+              if(window.__testOfflineSignIn)throw new Error('Synthetic connection loss');
               if(address!==email || password!=='test-password'){
                 return {error:{code:'invalid_credentials',message:'Invalid login credentials'}};
               }
@@ -87,6 +88,12 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       const resendStatus=phone.locator('#mmResendConfirmationStatus');
       assert.equal(await resend.isHidden(),true);
       await field.fill(email);await password.fill('unmatched-password');
+      await phone.evaluate(()=>{window.__testOfflineSignIn=true;});
+      await phone.locator('#mmSignIn').click();
+      await phone.getByText('Could not sign in right now. Check your connection and try again.',{exact:true}).waitFor();
+      assert.equal(await phone.locator('#mmSignIn').isEnabled(),true,'Sign in must be available for a retry');
+      assert.equal(await resend.isHidden(),true,'Network error does not arm a resend');
+      await phone.evaluate(()=>{window.__testOfflineSignIn=false;});
       await phone.locator('#mmSignIn').click();
       await phone.getByText('Invalid login credentials',{exact:true}).waitFor();
       assert.equal(await resend.isHidden(),true,'Invalid sign-in does not arm a resend');
