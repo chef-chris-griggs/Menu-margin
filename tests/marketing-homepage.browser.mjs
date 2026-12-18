@@ -412,6 +412,12 @@ async function run(browserType,viewport) {
       await burger.locator('#burgerExampleStatus').waitFor({state:'visible'});
       check(await burger.locator('#portionCost').textContent()==='£2.80' && await burger.locator('#gpPercent').textContent()==='70.5%', 'burger must match the guide');
     } finally { await burger.close(); }
+    const traderOffer = fries.locator('section[aria-labelledby="keep-trading-costs-current"]');
+    check(await traderOffer.isVisible() && (await traderOffer.textContent()).includes('update that pack once'), 'street-food app offer must explain retained costing');
+    const offerCopy = await traderOffer.textContent();
+    check(offerCopy.includes('14 days, no card required') && offerCopy.includes('no automatic charge'), 'street-food app offer must explain trial terms');
+    check(await traderOffer.getByRole('link',{name:'Try the full app free',exact:false}).getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial', 'street-food app offer must use existing signup');
+    check(await fries.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2), 'street-food guide overflows at '+viewport.width+'px');
     const rowsInGuide = await fries.locator('[aria-label="Loaded fries ingredient costs"] tbody tr th').allTextContents();
     await fries.getByRole('link',{name:'Try the loaded fries example',exact:true}).click();
     check(new URL(fries.url()).search==='?example=loaded-fries' && new URL(fries.url()).hash==='#try-recipe','fries CTA must open the seeded calculator');
