@@ -53,6 +53,12 @@ async function run(browserType,viewport) {
     check(await page.title() === 'Recipe Costing App for UK Chefs | Mise en Price','wrong homepage title');
     check(await page.locator('img[src="/brand-header.webp"]').count()>=1,'missing branded logo');
     check(await page.locator('#hero-title').isVisible(),'missing homepage headline');
+    const appBridge=page.locator('.homepage-hero');
+    check((await appBridge.locator('.intro').textContent()).includes('update it once and see which dishes cost more to serve'), 'homepage must explain the recurring app benefit');
+    check((await appBridge.locator('.small').textContent()).includes('No card required'), 'homepage must show trial reassurance near the app CTA');
+    check(await appBridge.locator('.mep-hero-actions a[href="#try-recipe"]').count()===1, 'hero calculator action must remain available');
+    check(await appBridge.getByRole('link',{name:'Start your free 14-day trial',exact:true}).getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial', 'hero trial must open the existing app signup');
+
     check(await page.locator('#features a[href="/recipe-costing-software"]').count()===1,'homepage features need a direct software page link');
     const assetResults=await page.locator('.mep-screen img').evaluateAll(imgs=>imgs.map(i=>({url:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0,width:i.naturalWidth,height:i.naturalHeight})));
     check(assetResults.length===3 && assetResults.every(x=>x.ok),'real screenshot assets missing: '+JSON.stringify(assetResults));
