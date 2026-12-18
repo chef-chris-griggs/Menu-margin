@@ -367,7 +367,9 @@ async function run(browserType,viewport) {
           check(await field('output').isHidden() && await field('cost').inputValue()==='', 'clear example');
           await field('reset').click();
           check(await value('price')==='£16.00' && await field('output').isVisible(), 'load example');
-          check(await seo.locator('.event-next a').getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial','catering trial route must exclude event values');
+          check(await seo.locator('.event-next a.seo-button').getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial','catering trial route must exclude event values');
+          check(await seo.locator('.event-next a[href="/recipe-costing-software"]').isVisible(), 'repeat catering jobs must link to the software overview');
+          check(await seo.getByRole('link', {name:'free recipe costing calculator', exact:true}).getAttribute('href') === './free-recipe-costing-calculator#try-recipe', 'buffet example must link directly to the free recipe tool');
         } else {
           check(await seo.locator('a[href="./free-recipe-costing-calculator#try-recipe"]').count()>=1,slug+' free calculator link missing');
         }
