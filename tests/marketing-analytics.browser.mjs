@@ -143,7 +143,7 @@ async function run(engine, width) {
         a.click();
       });
       if (calculator === 'catering') {
-        await page.locator('.event-next a').evaluate(a => {
+        await page.locator('.event-next a.seo-button').evaluate(a => {
           a.addEventListener('click', e=>e.preventDefault(), {once:true});
           a.click();
         });

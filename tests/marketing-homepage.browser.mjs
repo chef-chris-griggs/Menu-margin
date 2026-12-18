@@ -375,7 +375,9 @@ async function run(browserType,viewport) {
           check(await field('output').isHidden() && await field('cost').inputValue()==='', 'clear example');
           await field('reset').click();
           check(await value('price')==='£16.00' && await field('output').isVisible(), 'load example');
-          check(await seo.locator('.event-next a').getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial','catering trial route must exclude event values');
+          check(await seo.locator('.event-next a.seo-button').getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial','catering trial route must exclude event values');
+          check(await seo.locator('.event-next a[href="/recipe-costing-software"]').isVisible(), 'repeat catering jobs must link to the software overview');
+          check(await seo.getByRole('link', {name:'free recipe costing calculator', exact:true}).getAttribute('href') === './free-recipe-costing-calculator#try-recipe', 'buffet example must link directly to the free recipe tool');
         } else {
           check(await seo.locator('a[href="./free-recipe-costing-calculator#try-recipe"]').count()>=1,slug+' free calculator link missing');
         }
@@ -480,6 +482,11 @@ async function run(browserType,viewport) {
     await fries.close();
     const gpPage = await browser.newPage({viewport});
     await gpPage.goto(origin+'/food-gp-calculator.html');
+    const gpNext = gpPage.locator('#gp-next-step');
+    check(await gpNext.isVisible() && (await gpNext.textContent()).includes('changing the portion size or the selling price'), 'GP result should give a practical next step');
+    const gpTrial = gpPage.locator('#gp-next-step + a');
+    check(await gpTrial.getAttribute('href')==='https://app.miseenprice.co.uk/?intent=trial', 'GP trial must open signup without forwarding entered figures');
+    check((await gpPage.locator('#gp-next-step + a + p').textContent()).includes('These figures stay on this page'), 'GP tool must not imply a calculation handoff');
     const gpPrice = gpPage.locator('#gp-price');
     const gpCost = gpPage.locator('#gp-cost');
     const gpPercent = gpPage.locator('#gp-percent');
