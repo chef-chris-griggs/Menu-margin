@@ -338,6 +338,10 @@ async function run(browserType,viewport) {
             check((price-cost)/price*100 >= target, 'published menu price must actually meet its target GP');
             check((price-0.01-cost)/(price-0.01)*100 < target, 'menu price should be the minimum whole-penny price meeting the target');
             check(await seo.locator('#menu-costing-definition').isVisible(), 'menu costing definition missing');
+            const salesMix = seo.locator('section[aria-labelledby="menu-food-gp-sales-mix"]');
+            const salesMixText = await salesMix.textContent();
+            check(await salesMix.isVisible() && ['£1,360', '£420', '69.1%', '65%'].every(value => salesMixText.includes(value)), 'menu guide must show the worked sales-weighted GP example');
+            check(await salesMix.getByRole('link').getAttribute('href') === './food-gp-calculator', 'sales-weighted example must link to the individual dish GP calculator');
             check(await seo.locator('a[href="./free-recipe-costing-calculator#soup-costing-walkthrough"]').count() === 1, 'menu guide needs the existing whole-dish costing example');
           }
         } else if (slug === 'recipe-costing-software.html') {
