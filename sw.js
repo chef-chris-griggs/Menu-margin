@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'menumargin-shell-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.0.40-confirmation';
+const CACHE_NAME = CACHE_PREFIX + 'v2.0.41-signin-retry';
 const cachedResponse = request => caches.open(CACHE_NAME).then(cache => cache.match(request));
 const SHELL = [
   "./",
@@ -33,7 +33,7 @@ const SHELL = [
   "./js/auth-recovery.js?v=20261215-confirmation",
   "./js/app-analytics.js?v=6-partner-trials",
   "./js/calculator-draft.js?v=20261215-costing",
-  "./js/auth.js?v=20261215-confirmation",
+  "./js/auth.js?v=20261218-signin-retry",
   "./js/recipe.js?v=20261215-recovery",
   "./js/pricebook.js?v=2.2.0-menu-share",
   "./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf",

@@ -703,20 +703,35 @@ mmConfirmButton?.addEventListener('click',async()=>{
   mmRenderConfirmationResend();
  }
 });
+let mmSignInSending=false;
 document.getElementById('mmAuthForm').addEventListener('submit',async event=>{
   event.preventDefault();
   if(event.submitter?.id==='mmSignUp'){
     await mmCreateAccount();
     return;
   }
+  if(mmSignInSending)return;
   const attempt=mmClearConfirmationResend();
   if(mmRecoveryMode==='error'){mmRecoveryMode='none';mmRecoveryClearUrl();}const email=document.getElementById('mmEmail').value.trim(),password=document.getElementById('mmPassword').value;
-  mmAuthMessage('Signing in…');const {error}=await mmSupabase.auth.signInWithPassword({email,password});
-  if(error){
-   if(error.code==='email_not_confirmed'){
-    mmAuthMessage('Check your inbox for the Mise en Price confirmation link before signing in. Check Spam or Junk if needed.');
-    mmOfferConfirmationResend(email,attempt);
-   }else mmAuthMessage(error.message);
+  mmSignInSending=true;
+  signInButton.disabled=true;
+  mmAuthMessage('Signing in…');
+  const retryMessage='Could not sign in right now. Check your connection and try again.';
+  try{
+   const {error}=await mmSupabase.auth.signInWithPassword({email,password});
+   if(error){
+    if(error.code==='email_not_confirmed'){
+     mmAuthMessage('Check your inbox for the Mise en Price confirmation link before signing in. Check Spam or Junk if needed.');
+     mmOfferConfirmationResend(email,attempt);
+    }else if(error.status>=500||error.status===0||error.name==='AuthRetryableFetchError'){
+     mmAuthMessage(retryMessage);
+    }else mmAuthMessage(error.message);
+   }
+  }catch{
+   mmAuthMessage(retryMessage);
+  }finally{
+   mmSignInSending=false;
+   signInButton.disabled=false;
   }
 });
 // Both the app entry and marketing links use the same signup form.
