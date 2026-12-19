@@ -129,6 +129,12 @@ try{
   await page.locator('#recipeScanFile').setInputFiles({name:'negative.jpg',mimeType:'image/jpeg',buffer:Buffer.from([255,216,255,217])});
   await page.locator('#recipeScanStart').click();await page.locator('#recipeScanReview').waitFor({state:'visible'});
  };
+ await scan('Soup\nPortion: 250 g\nIngredients\n1,500 g carrots');
+ assert.equal(await page.locator('#recipeScanYield').inputValue(),'');
+ assert.equal(await page.locator('.scan-qty').inputValue(),'');
+ await page.getByRole('button',{name:'Use 1500 g',exact:true}).click();
+ assert.equal(await page.locator('.scan-qty').inputValue(),'1500');
+ assert.equal(await page.locator('.scan-name').inputValue(),'carrots');
  const text='Oil test\nServes 4\nIngredients\n200 ml olive oil';
  await scan(text);
  assert.match(await page.locator('#recipeScanSource').getAttribute('href'),/^blob:/);

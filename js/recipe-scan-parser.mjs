@@ -28,7 +28,11 @@ function ingredient(line){
   // Ingredient alternatives such as 'silken or soft tofu' are names, not uncertain quantities.
   if(/\d/.test(candidateName))return {name:raw,qty:null,qtyUnit:null,needsReview:true,source:raw};
   const numeric=first?m[1]:m[2];
-  if(/^\d+[,.]\d{3}$/.test(numeric))return {name:raw,qty:null,qtyUnit:null,needsReview:true,source:raw};
+  if(/^\d+[,.]\d{3}$/.test(numeric)){
+   const factor=multiple?Number(multiple[1]):1;
+   const choices=[...new Set([number(numeric)*factor,Number(numeric.replace(/[,.]/,''))*factor])].filter(n=>n>0&&n<=100000);
+   return {name:candidateName,qty:null,qtyUnit:UNIT[(first?m[2]:m[3]).toLowerCase()],choices,needsReview:true,source:raw};
+  }
   const qty=number(first?m[1]:m[2])*(multiple?Number(multiple[1]):1),unit=UNIT[(first?m[2]:m[3]).toLowerCase()],name=candidateName;
   if(Number.isFinite(qty)&&qty>0&&qty<=100000&&unit&&name.length<=200)return {name,qty,qtyUnit:unit,needsReview:false,source:raw};
  }

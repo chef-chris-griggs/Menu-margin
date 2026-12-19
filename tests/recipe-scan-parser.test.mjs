@@ -99,3 +99,10 @@ test('counted produce, compact fractions and multipacks keep the original line',
   assert.deepEqual([r.source,r.name,r.qty,r.qtyUnit],[raw,name,qty,unit]);
  }
 });
+test('ambiguous separators offer both interpretations without choosing one',()=>{
+ const [row]=parseRecipeText('Soup\nIngredients\n1,500 g carrots').ingredients;
+ assert.equal(row.qty,null);
+ assert.equal(row.name,'carrots');
+ assert.equal(row.qtyUnit,'g');
+ assert.deepEqual(row.choices,[1.5,1500]);
+});

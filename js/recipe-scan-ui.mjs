@@ -52,6 +52,18 @@ function addRow(item={}){
  const name=field('text',item.name,'Ingredient '+index);name.className='scan-name';cell('Ingredient',name);
  const qty=field('number',item.qty,'Quantity '+index);qty.className='scan-qty';cell('Quantity',qty);
  const unit=document.createElement('select');unit.className='scan-unit';unit.setAttribute('aria-label','Unit '+index);option(unit,'','Choose unit');UNITS.forEach(u=>option(unit,u,u));unit.value=item.qtyUnit||'';cell('Unit',unit);
+ if(item.choices?.length){
+  const options=document.createElement('div');
+  options.textContent='Confirm amount';
+  for(const amount of item.choices){
+   const pick=document.createElement('button');pick.type='button';pick.className='secondary';
+   pick.textContent='Use '+amount+' '+item.qtyUnit;
+   pick.onclick=()=>{qty.value=amount;qty.dispatchEvent(new Event('input',{bubbles:true}));};
+   options.append(pick);
+  }
+  qty.parentElement.append(options);
+  for(const control of [unit,qty,name])control.addEventListener('input',()=>options.remove(),{once:true});
+ }
  const match=cell('Price'),supplier=document.createElement('select');supplier.className='recipe-supplier-match';supplier.setAttribute('aria-label','Supplier product '+index);
  const search=field('search','','Search your price book '+index);search.placeholder='Search all your products';
  tr.dataset.priceMode='supplier';
