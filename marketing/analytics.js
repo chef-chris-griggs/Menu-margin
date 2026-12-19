@@ -195,11 +195,25 @@
     });
     // Fixed labels only. Never send field values, visible results or link URLs.
     const tools = new Map([
+      ['/buffet-pricing-calculator', 'buffet_pricing'],
+      ['/food-waste-yield-calculator', 'food_waste_yield'],
+      ['/menu-price-vat-calculator', 'menu_price_vat'],
+      ['/ingredient-price-increase-calculator', 'ingredient_price_increase'],
+      ['/wedding-catering-profit-calculator', 'wedding_catering_profit'],
+      ['/recipe-scaling-calculator', 'recipe_scaling'],
+
       ['/free-recipe-costing-calculator', 'one_recipe'],
       ['/food-gp-calculator', 'food_gp'],
       ['/price-per-100g-calculator', 'pack_price'],
       ['/catering-recipe-costing', 'catering']
     ]);
+    document.addEventListener('kitchen-result', () => {
+      const calculator = tools.get(location.pathname);
+      if (!calculator || !allowed || !loaded || readChoice() !== 'accepted' || sawValidCalculatorResult) return;
+      sawValidCalculatorResult = true;
+      event('calculator_interaction', {calculator});
+      event('calculator_result_viewed', {calculator});
+    });
     const validPack = key => ['price-', 'weight-'].every(prefix =>
       document.getElementById(prefix + key)?.validity.valid);
     document.addEventListener('input', e => {
@@ -264,7 +278,9 @@
         }
         event('app_link_click', {link_purpose: trialLink ? 'start_trial' : 'open_app'});
       }
-      if (url.origin === location.origin && url.pathname === '/recipe-costing-template.csv') event('costing_template_download');
+      if (readChoice() === 'accepted' && url.origin === location.origin && ['/recipe-costing-template.csv','/recipe-costing-template.xlsx'].includes(url.pathname)) {
+        event('costing_template_download', {file_format: url.pathname.endsWith('.xlsx') ? 'xlsx' : 'csv'});
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once: true});
