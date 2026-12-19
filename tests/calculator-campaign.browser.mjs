@@ -9,6 +9,7 @@ const alternateWebsite='https://www.miseenprice.co.uk';
 const campaignKey='mep-calculator-campaign-v1';
 const school=['school_food_people','referral','school_chef_costing_2027','school_chef_costing'];
 const newPartners=[
+  ['bar_magazine','email','sharing_plate','bar_sharing_plate'],
   ['norwich_bid','referral','norwich_food_week_2027','norwich_food_week'],
   ['new_anglia_growth_hub','referral','hospitality_matters_2027','suffolk_hospitality_workshop'],
   ['nmtf','referral','young_traders_costing','nmtf_young_traders'],
@@ -205,6 +206,15 @@ for (const engine of (process.argv.includes('--chromium') ? [chromium] : [chromi
       await site.goto(alternateWebsite+taggedPath);
       await site.getByRole('button',{name:'Accept analytics'}).click();
       assert.equal(await site.evaluate(()=>mepCalculatorCampaign()),null,'A noncanonical site must not initiate attribution');
+    }
+    if (label === 'bar_sharing_plate') {
+      await site.goto(website+'/food-gp-calculator?utm_source=bar_magazine&utm_medium=email&utm_campaign=sharing_plate');
+      await site.locator('a[href="./free-recipe-costing-calculator#try-recipe"]').first().click();
+      await site.waitForURL('**/free-recipe-costing-calculator#try-recipe');
+      assert.equal(await site.evaluate(()=>mepCalculatorCampaign()), label);
+      assert.equal(new URL(site.url()).search, '');
+      await site.evaluate(()=>window.mepTransferOutcome('private-value'));
+      assert.ok(!JSON.stringify(await events(site)).includes('private-value'));
     }
     assert.deepEqual(errors,[]);
     console.log(engine.name()+': '+label+' '+(costOnly?'cost-only':'priced')+' calculator, email confirmation in a new tab, trial activation and explicit first recipe save passed');

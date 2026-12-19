@@ -241,8 +241,15 @@ if (carryDish) {
   }
   carryDish.addEventListener('click', event => {
     event.preventDefault();
+    if (acknowledgmentTimer && appTab && !appTab.closed && !changed) {
+      window.mepTransferOutcome?.('waiting');
+      status.textContent = 'Your dish is being sent. Check the app tab or wait here for confirmation.';
+      try { appTab.focus(); } catch {}
+      return;
+    }
     calculate();
     if (document.getElementById('demoError').textContent) {
+      window.mepTransferOutcome?.('invalid');
       status.textContent = 'Complete the highlighted costing details before continuing.';
       const invalid=form.querySelector('[aria-invalid="true"]');
       if(invalid)invalid.focus({preventScroll:true});
@@ -268,10 +275,12 @@ if (carryDish) {
       const pendingTab = appTab;
       acknowledgmentTimer = setTimeout(() => {
         if (appTab !== pendingTab || !draft) return;
+        window.mepTransferOutcome?.('timeout');
         showTrialFallback('The app has not confirmed receipt of your dish. Your recipe is still here.');
       }, ACKNOWLEDGMENT_TIMEOUT_MS);
     } else {
       // A blocked pop-up cannot complete the cross-tab handoff. Keep every entry intact.
+      window.mepTransferOutcome?.('blocked');
       showTrialFallback('The app tab did not open. Your recipe is still here.');
       const copyButton = document.getElementById('copyDemoRecipe');
       if (copyButton) copyButton.focus();
@@ -286,9 +295,11 @@ if (carryDish) {
       if (campaign && campaign === clickedCampaign) appTab.postMessage({type:'mep-calculator-campaign-v1', campaign}, appOrigin);
     }
     if (event.data === 'mep-request-calculator-draft' && draft) appTab.postMessage({type:'mep-calculator-draft', draft}, appOrigin);
+    if (event.data === 'mep-calculator-draft-unavailable') window.mepTransferOutcome?.('unavailable');
     if (event.data === 'mep-calculator-draft-unavailable') showTrialFallback('The app could not keep the draft on this device. Your entries are still here.');
     if (event.data === 'mep-calculator-draft-received' && draft) {
       clearAcknowledgmentTimer();
+      window.mepTransferOutcome?.('received');
       draft = null;
       if(changed){editedDish();return;}
       status.textContent = 'Your dish is in the app tab ('+sentBatch+' batch). Create your account there and open the confirmation email. If the link opens in another browser, come back to the app tab and sign in.';
