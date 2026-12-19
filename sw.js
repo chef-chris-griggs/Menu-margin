@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'menumargin-shell-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.0.42-costing';
+const CACHE_NAME = CACHE_PREFIX + 'v2.0.43-kitchen';
 const cachedResponse = request => caches.open(CACHE_NAME).then(cache => cache.match(request));
 const SHELL = [
   "./",
@@ -23,7 +23,7 @@ const SHELL = [
   "./vendor/supabase/supabase.js",
   "./js/site-config.js?v=2.1.1",
   "./styles/recipe-scan.css?v=0.4.0-manual-prices",
-  "./styles/app-ios.css?v=1.1.2-recipe-csv",
+  "./styles/app-ios.css?v=20261219-kitchen",
   "./styles/first-use.css?v=1.1.0-sample-dish",
   "./styles/price-impact.css?v=1.0.0",
   "./styles/recipe-attention.css?v=1.0.0",
@@ -33,8 +33,8 @@ const SHELL = [
   "./js/auth-recovery.js?v=20261215-confirmation",
   "./js/app-analytics.js?v=6-partner-trials",
   "./js/calculator-draft.js?v=20261215-costing",
-  "./js/auth.js?v=20261219-costing",
-  "./js/recipe.js?v=20261219-costing",
+  "./js/auth.js?v=20261219-kitchen",
+  "./js/recipe.js?v=20261219-kitchen",
   "./js/pricebook.js?v=2.2.0-menu-share",
   "./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf",
   "./js/invoice.js?v=2.1.3-stock-first-import",
@@ -44,11 +44,11 @@ const SHELL = [
   "./js/startup.js?v=2.1.3-email",
   "./js/menu.js?v=2.2.0",
   "./js/app-ui.js?v=1.0.2-cost-screen",
-  "./js/first-use.js?v=1.2.0-sample-dish",
+  "./js/first-use.js?v=20261219-kitchen",
   "./js/recipe-csv-ui.mjs?v=20261215-costing",
   "./js/recipe-csv.mjs?v=2",
   "./js/price-impact.js?v=20261215-costing",
-  "./js/price-impact-ui.js?v=1.0.0",
+  "./js/price-impact-ui.js?v=20261219-kitchen",
   "./js/recipe-attention.js?v=20261215-costing",
   "./js/recipe-attention-ui.js?v=1.0.0"
 ];

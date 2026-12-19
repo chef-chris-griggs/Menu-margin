@@ -344,7 +344,25 @@ function mmOutputWarnings(lines){
  return warnings;
 }
 
+// Inputs are decimal strings. Work in pence and hundredths of a percentage point.
+function mmMenuNet(gross,rate){
+ const fixed=value=>{
+  if(!/^\d+(?:\.\d{1,2})?$/.test(value)||value.length>16)return null;
+  const [whole,part='']=value.split('.');
+  return BigInt(whole)*100n+BigInt(part.padEnd(2,'0'));
+ };
+ const pennies=fixed(gross),basis=fixed(rate);
+ if(!pennies||basis===null||basis>10000n||pennies>999999999999n)return null;
+ const divisor=10000n+basis;
+ const net=(pennies*10000n+divisor/2n)/divisor;
+ return net>0n?String(net/100n)+'.'+String(net%100n).padStart(2,'0'):null;
+}
+function mmClearQuantityUndo(){
+ const button=$('undoQuantity');
+ if(button){button.hidden=true;button.onclick=null}
+}
 function calculate(){
+ mmClearQuantityUndo();
  const list=rows();let total=0,mismatch=0,incomplete=0,invalid=0;
  list.forEach((r,i)=>{
   const result=mmIngredientCost(r),touched=mmIngredientTouched(r);
@@ -642,12 +660,28 @@ function mmKitchenDialog(title){
 $('gpOverview').onclick=()=>{
  const {add}=mmKitchenDialog('Saved dish margins');
  const index=mmBuildPriceIndex(readPriceBook());
- const all=readLibrary().map(d=>mmRecipeAttention(d,index));
+ const all=readLibrary().map(d=>({...mmRecipeAttention(d,index),selling:Number(d.sellingPrice)}));
  const ranked=all.filter(d=>d.gp!==null&&d.targetGp!==null).sort((a,b)=>b.shortfall-a.shortfall||a.gp-b.gp);
- add('p','Largest GP shortfalls first. Based on current ingredient prices, excluding VAT. Sales volumes are not included.');
+ add('p','Largest GP shortfalls first. Based on current ingredient prices, excluding VAT. Enter monthly portions sold to estimate how far food gross profit falls short of target. Volumes clear when you close this view.');
+ const total=add('p','');total.setAttribute('role','status');
+ const gaps=new Map();
  for(const d of ranked){
   add('h3',d.name);
   add('p',money(d.portionCost)+' per portion · '+d.gp.toFixed(1)+'% GP · '+d.targetGp+'% target');
+  if(d.shortfall>0){
+   const label=add('label','Monthly portions sold for '+d.name);
+   const units=add('input','',label);units.type='number';units.min='0';units.step='1';units.inputMode='numeric';
+   const result=add('p','');
+   units.oninput=()=>{
+    const count=units.valueAsNumber;
+    gaps.delete(d);
+    if(Number.isSafeInteger(count)&&count>=0){
+     const gap=d.selling*d.shortfall/100*count;
+     gaps.set(d,gap);result.textContent=money(gap)+' below target this month';
+    }else result.textContent=units.validity.valid?'':'Enter whole portions sold, zero or more.';
+    total.textContent=gaps.size?'Monthly shortfall for '+gaps.size+' entered dishes: '+money([...gaps.values()].reduce((a,b)=>a+b,0)):'';
+   };
+  }
  }
  const skipped=all.length-ranked.length;
  if(skipped)add('p',skipped+' excluded. Check prices, VAT, quantities and targets in Needs attention.');
@@ -668,6 +702,14 @@ $('kitchenTools').onclick=()=>{
  function change(input,value){
   input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));dialog.remove();
  }
+ function adjust(fields,values,label){
+  const before=fields.map(f=>f.value);
+  const apply=amounts=>{fields.forEach((f,i)=>f.value=amounts[i]);fields[0].dispatchEvent(new Event('input',{bubbles:true}));};
+  apply(values);dialog.remove();
+  const undo=$('undoQuantity');undo.hidden=false;undo.textContent='Undo '+label;
+  undo.onclick=()=>{if(fields.every(f=>f.isConnected))apply(before);mmClearQuantityUndo()};
+  undo.focus();
+ }
  const valid=(input,max=Infinity)=>input.value!==''&&input.validity.valid&&Number(input.value)<=max;
  add('h3','Scale quantities');
  const count=Number($('yield').value);
@@ -681,15 +723,14 @@ $('kitchenTools').onclick=()=>{
   if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(n)||n<1||!lines.length||inputs.length!==lines.length||amounts.some(v=>!Number.isFinite(v)||v<=0)){
    scale.textContent='Check both portion counts and complete or remove unfinished ingredient rows.';return;
   }
-  inputs.forEach((i,k)=>i.value=amounts[k]);
-  change($('yield'),n);
+  adjust([$('yield'),...inputs],[n,...amounts],'scaling');
  });
  add('h3','Remove VAT from menu price');
- const gross=field('Menu price including VAT (£)','','0.01'),rate=field('VAT rate (%)');
+ const gross=field('Menu price including VAT (£)','','0.01'),rate=field('VAT rate (%)','','0.01');
  const net=add('p','');net.setAttribute('role','status');
  function preview(){
-  const amount=valid(gross)&&Number(gross.value)>0&&valid(rate,100)?mmCsvAmount(Number(gross.value)/(1+Number(rate.value)/100)):null;
-  net.textContent=Number(amount)>0?'Excluding VAT: £'+amount:'Enter a price and VAT rate, including zero if applicable.';
+  const amount=valid(gross)&&Number(gross.value)>0&&valid(rate,100)?mmMenuNet(gross.value,rate.value):null;
+  net.textContent=Number(amount)>0?'Excluding VAT: £'+amount:'Enter a positive price and a VAT rate from 0 to 100, with up to two decimal places.';
   return amount;
  }
  gross.oninput=rate.oninput=preview;
@@ -700,18 +741,35 @@ $('kitchenTools').onclick=()=>{
  lines.forEach((tr,i)=>add('option',tr.querySelector('.ingredient').value,select).value=i);
  const loss=field('Trimming and cooking loss (%)','0');
  const estimate=add('p','');estimate.setAttribute('role','status');
+ add('p','Apply once to replace the usable quantity with the purchase quantity. This changes the draft cost. Save the recipe to keep it.');
+ const applyLoss=add('button','Apply loss to draft');applyLoss.type='button';
+ const query=add('input','',add('label','Compare another product by name'));
+ query.type='search';query.placeholder='Search matching units';
  const offers=add('div','');
  function compare(){
   const r=mmIngredientRowData(lines[select.value]);
   const qty=r.qty/(1-Number(loss.value)/100);
   const ok=valid(loss)&&Number(loss.value)<100&&Number.isFinite(qty)&&qty>0;
-  estimate.textContent=ok?'Buy '+Number(qty.toPrecision(8))+' '+r.qtyUnit+' for '+r.qty+' '+r.qtyUnit+' usable. Estimate only.':'Check quantity and loss below 100%.';
+  applyLoss.disabled=!ok||Number(loss.value)<=0;
+  applyLoss.onclick=()=>adjust([lines[select.value].querySelector('.qty')],[Number(qty.toPrecision(12))],'loss adjustment');
+  estimate.textContent=ok?'Buy '+Number(qty.toPrecision(8))+' '+r.qtyUnit+' for '+r.qty+' '+r.qtyUnit+' usable.':'Check quantity and loss below 100%.';
   offers.replaceChildren();
-  const prices=readPriceBook().filter(p=>mmExactIngredientName(p.name)===mmExactIngredientName(r.name)&&mmUnitKind(p.baseUnit)===mmUnitKind(r.qtyUnit)&&p.priceBasis==='ex_vat'&&mmImpactNumber(p.price)&&Number(p.price)>=0&&Number(p.packBase)>0);
-  add('p','Exact names excluding VAT, cheapest first. Check product quality and specification.',offers);
+  const term=mmExactIngredientName(query.value),name=mmExactIngredientName(r.name);
+  const prices=readPriceBook().filter(p=>(mmExactIngredientName(p.name)===name||(term&&mmExactIngredientName(p.name).includes(term)))&&['g','ml','each'].includes(p.baseUnit)&&mmUnitKind(p.baseUnit)===mmUnitKind(r.qtyUnit)&&p.priceBasis==='ex_vat'&&mmImpactNumber(p.price)&&Number(p.price)>=0&&Number(p.packBase)>0);
+  add('p','Original and search matches excluding VAT, cheapest first. Check specifications before choosing a substitute.',offers);
   if(!prices.length)add('p','No comparable prices in your price book.',offers);
   const per=p=>p.price/p.packBase*(p.baseUnit==='each'?1:1000);
-  for(const p of prices.sort((a,b)=>per(a)-per(b)))add('p',(p.supplier||'Supplier')+' · '+money(per(p))+' / '+({g:'kg',ml:'litre',each:'item'})[p.baseUnit],offers);
+  for(const p of prices.sort((a,b)=>per(a)-per(b)))add('p',p.name+' · '+(p.supplier||'Supplier')+' · '+money(per(p))+' / '+({g:'kg',ml:'litre',each:'item'})[p.baseUnit],offers);
  }
- select.onchange=loss.oninput=compare;compare();
+ select.onchange=()=>{loss.value='0';query.value='';compare()};
+ query.oninput=loss.oninput=compare;compare();
 };
+
+document.querySelectorAll('.dish-jumps [data-jump]').forEach(button=>{
+ button.onclick=()=>{
+  const heading=$(button.dataset.jump);
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'start'});
+ };
+});

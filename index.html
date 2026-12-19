@@ -27,7 +27,7 @@
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"74380b01dfe04aeca8a2b90baf6ad809"}'></script>
 <!-- End Cloudflare Web Analytics -->
 <link rel="stylesheet" href="./styles/recipe-scan.css?v=0.4.0-manual-prices">
-<link rel="stylesheet" href="./styles/app-ios.css?v=1.1.2-recipe-csv">
+<link rel="stylesheet" href="./styles/app-ios.css?v=20261219-kitchen">
 <link rel="stylesheet" href="./styles/first-use.css?v=1.1.0-sample-dish">
 <link rel="stylesheet" href="./styles/price-impact.css?v=1.0.0">
 <link rel="stylesheet" href="./styles/recipe-attention.css?v=1.0.0">
@@ -110,6 +110,7 @@
 <section id="mmSubscriptionGate" aria-labelledby="mmSubscriptionTitle" hidden>
   <div class="brand auth-brand official-brand"><img class="official-logo" src="./icons/miseenprice-logo.jpg" width="1254" height="1254" alt="Mise en Price — recipe costing, menu pricing and gross profit" fetchpriority="high" decoding="async"></div>
   <h1 id="mmSubscriptionTitle">Continue with Mise en Price</h1>
+  <p><strong>Keep your recipes and supplier prices together.</strong> Scan invoices, spot dishes below target GP and compare supplier costs per kilo, litre or item.</p>
   <p id="mmBillingWelcome">Signed in to your account.</p>
   <p><strong>New to Mise en Price?</strong> Your first 14 days are free, with no card required. If your free trial has already ended, you can choose to subscribe for £9.99/month through secure Stripe checkout. There is no automatic charge at the end of a card-free trial.</p>
   <div class="mm-actions"><button type="button" id="mmStartTrial">Continue — free trial or subscribe</button><button type="button" class="secondary" id="mmManageBilling">Manage billing</button><button type="button" class="secondary" id="mmCheckBilling">Check access</button><button type="button" class="secondary" id="mmBillingSignOut">Sign out</button></div>
@@ -179,7 +180,12 @@
           <label for="sampleChickenPrice">Price of the 5 kg chicken pack (£)</label>
           <input id="sampleChickenPrice" type="number" inputmode="decimal" value="20.00" min="0" max="10000" step="0.01" aria-describedby="sampleDishPrompt">
         </div>
-        <p id="sampleDishPrompt">Try changing £20 to £25 to see what happens.</p>
+        <p id="sampleDishPrompt">Step 1. Change the pack price to see the cost of one wrap.</p>
+        <div class="first-use-actions">
+          <button type="button" class="secondary" id="sampleRise">Try £25 per pack</button>
+          <button type="button" class="secondary" id="sampleReset">Reset to £20</button>
+        </div>
+        <p id="sampleEffect" role="status"></p>
         <div id="sampleDishResult" class="sample-dish-result" role="status" aria-atomic="true">
           <div><span>Cost per portion</span><strong id="samplePortion">—</strong></div>
           <div><span>Food GP</span><strong id="sampleGp">—</strong></div>
@@ -311,6 +317,11 @@
       </div>
     </details>
     <div id="toast" class="toast app-toast" role="status" aria-live="polite" hidden></div>
+    <nav class="dish-jumps" aria-label="Jump within recipe">
+      <button type="button" data-jump="recipeDetailsTitle">Dish</button>
+      <button type="button" data-jump="ingredientsTitle">Ingredients</button>
+      <button type="button" data-jump="summaryTitle">GP &amp; price</button>
+    </nav>
     <div class="costing-layout" id="costingLayout">
       <section id="recipeEditorStart" class="panel recipe-details-panel" aria-labelledby="recipeDetailsTitle" tabindex="-1">
         <div class="section-heading"><div><h2 id="recipeDetailsTitle">Your dish</h2><p class="section-help">The dish, and how many portions it makes.</p></div><span class="step-pill">Step 1</span></div>
@@ -318,6 +329,7 @@
           <div class="field"><label for="recipeName">Dish name</label><input id="recipeName" placeholder="e.g. Roast chicken, herb potatoes & greens" autocomplete="off"></div>
           <div class="field"><label for="yield">Portions</label><input id="yield" type="number" inputmode="numeric" min="1" step="1" value="10"></div>
           <button type="button" id="kitchenTools">Scale recipe, VAT &amp; costs</button>
+          <button type="button" class="secondary" id="undoQuantity" hidden>Undo adjustment</button>
         </div>
       </section>
       <section class="panel ingredients-panel" aria-labelledby="ingredientsTitle">
@@ -476,8 +488,8 @@
 <script src="./js/auth-recovery.js?v=20261215-confirmation"></script>
 <script src="./js/app-analytics.js?v=6-partner-trials"></script>
 <script src="./js/calculator-draft.js?v=20261215-costing"></script>
-<script src="./js/auth.js?v=20261219-costing"></script>
-<script src="./js/recipe.js?v=20261219-costing"></script>
+<script src="./js/auth.js?v=20261219-kitchen"></script>
+<script src="./js/recipe.js?v=20261219-kitchen"></script>
 <script src="./js/pricebook.js?v=2.2.0-menu-share"></script>
 <script src="./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf"></script>
 <script src="./js/invoice.js?v=2.1.3-stock-first-import"></script>
@@ -485,10 +497,10 @@
 <script src="./js/startup.js?v=2.1.3-email"></script>
 <script src="./js/menu.js?v=2.2.0"></script>
 <script src="./js/app-ui.js?v=1.0.2-cost-screen"></script>
-<script src="./js/first-use.js?v=1.2.0-sample-dish"></script>
+<script src="./js/first-use.js?v=20261219-kitchen"></script>
 <script type="module" src="./js/recipe-csv-ui.mjs?v=20261215-costing"></script>
 <script src="./js/price-impact.js?v=20261215-costing"></script>
-<script src="./js/price-impact-ui.js?v=1.0.0"></script>
+<script src="./js/price-impact-ui.js?v=20261219-kitchen"></script>
 <script src="./js/recipe-attention.js?v=20261215-costing"></script>
 <script src="./js/recipe-attention-ui.js?v=1.0.0"></script>
 </body>
