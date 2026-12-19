@@ -1,4 +1,4 @@
-import {parseRecipeText,prepareRecipeImport} from './recipe-scan-parser.mjs?v=0.5.2-yield';
+import {parseRecipeText,prepareRecipeImport} from './recipe-scan-parser.mjs?v=0.5.3-portions';
 import {suggestRecipePriceMatches,compatibleRecipeProduct,recipeScanCost,recipeScanManualCost} from './recipe-price-suggestions.mjs?v=0.5.0-manual-prices';
 const el=id=>document.getElementById(id);
 let controller=null,parsed=null,scanLines=null,scanUser=null,revision=0,rowSequence=0,sourceUrl=null,rendering=false,renderPrices=null;
@@ -67,16 +67,17 @@ function addRow(item={}){
  const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary scan-manual-toggle';toggle.textContent='Enter pack price';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',manualFields.id);
  toggle.addEventListener('click',()=>{const manual=tr.dataset.priceMode!=='manual';tr.dataset.priceMode=manual?'manual':'supplier';supplier.value='';delete tr.dataset.supplierSnapshot;supplierFields.hidden=manual;manualFields.hidden=!manual;toggle.textContent=manual?'Use supplier product':'Enter pack price';toggle.setAttribute('aria-expanded',String(manual));if(manual&&!packUnit.value)packUnit.value=unit.value;totals();});
  const notice=cell('Check');notice.className='scan-notice';notice.setAttribute('role','status');
- const original=document.createElement('small');original.textContent=item.source?'Original OCR: '+item.source:'';name.parentElement.append(original);
+  if(item.needsReview)name.setAttribute('aria-description','Check quantity and unit against the original line.');
+ const original=document.createElement('small');original.textContent=item.source?(item.needsReview?'Check quantity and unit: ':'Original: ')+item.source:'';name.parentElement.append(original);
  function updateMatches(){
   delete tr.dataset.supplierSnapshot;
-   original.textContent=item.source?'Original OCR: '+item.source:'';
+   original.textContent=item.source?(item.needsReview?'Check quantity and unit: ':'Original: ')+item.source:'';
    supplier.replaceChildren();option(supplier,'','No supplier selected');
   const prices=rendering?renderPrices:book(),suggested=suggestRecipePriceMatches(name.value.trim(),unit.value,prices,{limit:20});
   const term=search.value.trim().toLocaleLowerCase('en-GB');
   const choices=term?prices.filter(p=>compatibleRecipeProduct(p,unit.value)&&(p.name+' '+(p.supplier||'')).toLocaleLowerCase('en-GB').includes(term)).slice(0,50).map(item=>({item,matchType:'manual'})):suggested;
   for(const {item:p,matchType} of choices)option(supplier,String(p.id),(matchType==='manual'?'Manual: ':matchType==='exact'?'Exact: ':'Suggested: ')+p.name+' · '+(p.supplier||'Supplier')+' · '+p.packBase+' '+p.baseUnit+' · '+money(Number(p.price)));
-  if(choices.length>1)original.textContent=(item.source?'Original OCR: '+item.source+'. ':'')+'Multiple products: chef selection required.';
+  if(choices.length>1)original.textContent=(item.source?(item.needsReview?'Check quantity and unit: ':'Original: ')+item.source+'. ':'')+'Multiple products: chef selection required.';
   totals();
  }
  const details=document.createElement('small');details.className='scan-product-details';match.append(toggle,supplierFields,manualFields,details);

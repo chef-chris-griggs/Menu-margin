@@ -17,6 +17,7 @@ function setActiveView(name){
 document.querySelectorAll('.nav-tab').forEach(tab=>tab.addEventListener('click',()=>setActiveView(tab.dataset.view)));
 
 const money=n=>Number.isFinite(n)?n.toLocaleString('en-GB',{style:'currency',currency:'GBP'}):'—';
+const mmCsvAmount=value=>Number(value).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
 const escapeCsv=s=>{
   const value=String(s??'');
   const formulaLike=/^[\t\r\n ]*[=+\-@]/.test(value)&&!/^\s*-?\d+(?:[.,]\d+)?$/.test(value);
@@ -518,7 +519,7 @@ $('printBtn').addEventListener('click',()=>{
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[ch]));
-    const moneyPrint = value => '£' + (Number(value) || 0).toFixed(2);
+    const moneyPrint = value => money(Number(value) || 0);
     const printLines = d.ingredients.filter(mmIngredientTouched).map(r=>({r,...mmIngredientCost(r)}));
     const total = printLines.reduce((sum, line) => sum + line.cost, 0);
     const printMismatchCount = printLines.filter(line=>line.incompatible).length;
@@ -604,20 +605,113 @@ $('exportCsv').addEventListener('click',async()=>{
   ['Portions',portions],
   [],
   ['Ingredient','Quantity used','Pack size','Pack price (£)','Cost used (£)'],
-  ...exportLines.map(line=>{const r=line.r;return [r.name,`${r.qty} ${r.qtyUnit||'g'}`,`${r.pack} ${r.packUnit||'g'}`,r.priceEntered===false?'':(Number(r.price)||0).toFixed(2),line.incompatible?'CHECK UNITS':line.complete?line.cost.toFixed(2):'INCOMPLETE']}),
+  ...exportLines.map(line=>{const r=line.r;return [r.name,`${r.qty} ${r.qtyUnit||'g'}`,`${r.pack} ${r.packUnit||'g'}`,r.priceEntered===false?'':mmCsvAmount((Number(r.price)||0)),line.incompatible?'CHECK UNITS':line.complete?mmCsvAmount(line.cost):'INCOMPLETE']}),
   ...mmOutputWarnings(exportLines).map(message=>['Warning',message]),
   ...(mismatchCount?[[],['Warning',`${mismatchCount} ingredient line(s) use incompatible units and were excluded from totals.`]]:[]),
   ...(incompleteCount?[[],['Warning',`${incompleteCount} incomplete ingredient line(s) were excluded from totals.`]]:[]),
   [],
-  ['Batch revenue (£)',sellingPrice>0?batchRevenue.toFixed(2):''],
-  ['Total batch cost (£)',total.toFixed(2)],
-  ['Batch profit (£)',exportComplete&&sellingPrice>0?batchProfit.toFixed(2):''],
-  ['Cost per portion (£)',exportComplete?costPerPortion.toFixed(2):''],
-  ['Selling price per portion (£)',sellingPrice>0?sellingPrice.toFixed(2):''],
-  ['Profit per portion (£)',exportComplete&&sellingPrice>0?profitPerPortion.toFixed(2):''],
+  ['Batch revenue (£)',sellingPrice>0?mmCsvAmount(batchRevenue):''],
+  ['Total batch cost (£)',mmCsvAmount(total)],
+  ['Batch profit (£)',exportComplete&&sellingPrice>0?mmCsvAmount(batchProfit):''],
+  ['Cost per portion (£)',exportComplete?mmCsvAmount(costPerPortion):''],
+  ['Selling price per portion (£)',sellingPrice>0?mmCsvAmount(sellingPrice):''],
+  ['Profit per portion (£)',exportComplete&&sellingPrice>0?mmCsvAmount(profitPerPortion):''],
   ['Actual GP (%)',actualGp===''?'':Number(actualGp).toFixed(1)],
   ['Target GP (%)',d.targetGp]
  ];
  const csv=lines.map(row=>row.map(escapeCsv).join(',')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const filename=(d.name||'menumargin-recipe').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.csv';const delivery=await mmDeliverFile(blob,filename,`Recipe CSV — ${d.name||'Mise en Price'}`);if(delivery!=='cancelled')showToast(delivery==='shared'?'CSV ready to save or share.':'CSV downloaded.');
 });
 // Linked recipes resolve the account's current exact-name supplier price.
+
+// Keep calculations local to the open dialog. Only explicit actions edit the draft.
+function mmKitchenDialog(title){
+ const dialog=document.createElement('dialog');
+ dialog.id="mmKitchenDialog";
+ dialog.setAttribute('aria-label',title);
+ dialog.style.cssText='width:min(94vw,32rem);max-height:85dvh;box-sizing:border-box;border:0;border-radius:16px;padding:20px;color:#143f32;overflow:auto;overflow-wrap:anywhere';
+ function add(tag,text,parent=dialog){
+  const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+ }
+ const close=add('button','Close');close.type='button';close.onclick=()=>dialog.remove();
+ add('h2',title);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+ return {dialog,add};
+}
+$('gpOverview').onclick=()=>{
+ const {add}=mmKitchenDialog('Saved dish margins');
+ const index=mmBuildPriceIndex(readPriceBook());
+ const all=readLibrary().map(d=>mmRecipeAttention(d,index));
+ const ranked=all.filter(d=>d.gp!==null&&d.targetGp!==null).sort((a,b)=>b.shortfall-a.shortfall||a.gp-b.gp);
+ add('p','Largest GP shortfalls first. Based on current ingredient prices, excluding VAT. Sales volumes are not included.');
+ for(const d of ranked){
+  add('h3',d.name);
+  add('p',money(d.portionCost)+' per portion · '+d.gp.toFixed(1)+'% GP · '+d.targetGp+'% target');
+ }
+ const skipped=all.length-ranked.length;
+ if(skipped)add('p',skipped+' excluded. Check prices, VAT, quantities and targets in Needs attention.');
+ if(!all.length)add('p','Save a recipe to compare margins.');
+};
+$('kitchenTools').onclick=()=>{
+ const {add,dialog}=mmKitchenDialog('Recipe tools');
+ const lines=[...$('ingredients').querySelectorAll('tr')].filter(tr=>tr.querySelector('.ingredient').value.trim());
+ function field(label,value='',step='any'){
+  const box=add('label',label);
+  box.style.display='block';
+  const input=add('input','',box);input.type='number';input.min='0';input.step=step;input.inputMode='decimal';input.value=value;
+  return input;
+ }
+ function action(label,fn){
+  const button=add('button',label);button.type='button';button.onclick=fn;
+ }
+ function change(input,value){
+  input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));dialog.remove();
+ }
+ const valid=(input,max=Infinity)=>input.value!==''&&input.validity.valid&&Number(input.value)<=max;
+ add('h3','Scale quantities');
+ const count=Number($('yield').value);
+ add('p','Current portions: '+($('yield').value||'unset')+'. Pack sizes and selling price stay the same. Check fractional items before ordering.');
+ const next=field('New portions','','1');
+ const scale=add('p','');scale.setAttribute('role','status');
+ action('Scale draft',()=>{
+  const n=Number(next.value);
+  const inputs=[...$('ingredients').querySelectorAll('.qty')];
+  const amounts=inputs.map(i=>Number((Number(i.value)*n/count).toPrecision(12)));
+  if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(n)||n<1||!lines.length||inputs.length!==lines.length||amounts.some(v=>!Number.isFinite(v)||v<=0)){
+   scale.textContent='Check both portion counts and complete or remove unfinished ingredient rows.';return;
+  }
+  inputs.forEach((i,k)=>i.value=amounts[k]);
+  change($('yield'),n);
+ });
+ add('h3','Remove VAT from menu price');
+ const gross=field('Menu price including VAT (£)','','0.01'),rate=field('VAT rate (%)');
+ const net=add('p','');net.setAttribute('role','status');
+ function preview(){
+  const amount=valid(gross)&&Number(gross.value)>0&&valid(rate,100)?mmCsvAmount(Number(gross.value)/(1+Number(rate.value)/100)):null;
+  net.textContent=Number(amount)>0?'Excluding VAT: £'+amount:'Enter a price and VAT rate, including zero if applicable.';
+  return amount;
+ }
+ gross.oninput=rate.oninput=preview;
+ action('Use net selling price',()=>{const amount=preview();if(Number(amount)>0)change($('sellingPrice'),amount)});
+ if(!lines.length){add('p','Add ingredients to estimate waste and compare suppliers.');return}
+ add('h3','Waste and supplier prices');
+ const select=add('select','');select.setAttribute('aria-label','Ingredient');
+ lines.forEach((tr,i)=>add('option',tr.querySelector('.ingredient').value,select).value=i);
+ const loss=field('Trimming and cooking loss (%)','0');
+ const estimate=add('p','');estimate.setAttribute('role','status');
+ const offers=add('div','');
+ function compare(){
+  const r=mmIngredientRowData(lines[select.value]);
+  const qty=r.qty/(1-Number(loss.value)/100);
+  const ok=valid(loss)&&Number(loss.value)<100&&Number.isFinite(qty)&&qty>0;
+  estimate.textContent=ok?'Buy '+Number(qty.toPrecision(8))+' '+r.qtyUnit+' for '+r.qty+' '+r.qtyUnit+' usable. Estimate only.':'Check quantity and loss below 100%.';
+  offers.replaceChildren();
+  const prices=readPriceBook().filter(p=>mmExactIngredientName(p.name)===mmExactIngredientName(r.name)&&mmUnitKind(p.baseUnit)===mmUnitKind(r.qtyUnit)&&p.priceBasis==='ex_vat'&&mmImpactNumber(p.price)&&Number(p.price)>=0&&Number(p.packBase)>0);
+  add('p','Exact names excluding VAT, cheapest first. Check product quality and specification.',offers);
+  if(!prices.length)add('p','No comparable prices in your price book.',offers);
+  const per=p=>p.price/p.packBase*(p.baseUnit==='each'?1:1000);
+  for(const p of prices.sort((a,b)=>per(a)-per(b)))add('p',(p.supplier||'Supplier')+' · '+money(per(p))+' / '+({g:'kg',ml:'litre',each:'item'})[p.baseUnit],offers);
+ }
+ select.onchange=loss.oninput=compare;compare();
+};
