@@ -79,3 +79,13 @@ test('editor, print and CSV agree on half pennies without grouping CSV amounts',
  assert.match(src,/moneyPrint = value => money\(/);
  assert.match(src,/mmCsvAmount\(costPerPortion\)/);
 });
+
+test('VAT removal rounds exact half pennies upwards with decimal menu prices',async()=>{
+ const src=await readFile(new URL('../js/recipe.js',import.meta.url),'utf8');
+ const net=vm.runInNewContext(src.slice(src.indexOf('function mmMenuNet('),src.indexOf('function mmClearQuantityUndo('))+';mmMenuNet');
+ for(const [gross,rate,expected] of [['16.83','20','14.03'],['12','20','10.00'],['10.50','5','10.00'],['9.99','0','9.99'],['11.25','12.5','10.00'],['1.005','20',null],['12','',null],['12','101',null]])assert.equal(net(gross,rate),expected);
+ for(let p=1;p<=10000;p++){
+  const amount=(p/100).toFixed(2);
+  assert.equal(net(amount,'20'),(Math.floor((5*p+3)/6)/100).toFixed(2));
+ }
+});

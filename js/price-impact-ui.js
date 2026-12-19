@@ -27,6 +27,14 @@
     const amount=Math.abs(item.portionDelta),direction=item.delta>0?'more':'less';
     card.append(node('p','price-impact-change',changeMoney(amount)+' '+direction+' per portion · '+changeMoney(Math.abs(item.delta))+' '+direction+' per batch'));
     card.append(node('p','price-impact-note','Batch cost: '+money(item.beforeCost)+' → '+money(item.afterCost)+' · '+item.portions+' portions'));
+    const label=node('label','price-impact-note','Portions sold per week');
+    const weekly=node('input');weekly.type='number';weekly.min='0';weekly.step='1';weekly.inputMode='numeric';
+    const impact=node('p','price-impact-change');impact.setAttribute('role','status');
+    weekly.oninput=()=>{
+     const n=weekly.valueAsNumber;
+     impact.textContent=Number.isSafeInteger(n)&&n>=0?changeMoney(amount*n)+' '+direction+' per week':weekly.validity.valid?'':'Enter a whole number of portions, zero or more.';
+    };
+    label.append(weekly);card.append(label,impact);
     if(item.afterGp!==null)card.append(node('p','price-impact-note','Selling price '+money(item.sellingPrice)+' per portion, excluding VAT. GP '+Math.abs(item.afterGp-item.beforeGp).toFixed(1)+' percentage points '+(item.afterGp<item.beforeGp?'lower':'higher')+'.'));
     else card.append(node('p','price-impact-note','Enter the actual selling price in this recipe to compare GP.'));
     if(item.belowTarget)card.append(node('p','price-impact-target',(item.crossedTarget?'Now below':'Below')+' your '+item.targetGp+'% GP target.'));
