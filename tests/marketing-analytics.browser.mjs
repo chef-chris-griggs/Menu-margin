@@ -357,3 +357,5 @@ try {
   assert.deepEqual(errors, []);
   console.log('MARKETING ANALYTICS PASSED:', checks, 'assertions');
 } finally { server.closeAllConnections(); await new Promise(ok=>server.close(ok)); }
+
+await import('./kitchen-tools.browser.mjs');
