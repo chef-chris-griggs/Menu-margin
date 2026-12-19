@@ -75,7 +75,7 @@ try{
   await dialog.getByLabel('Monthly portions sold for Mash').fill('200');
   assert.match(await dialog.innerText(),/£10.00 below target/);
   await page.evaluate(()=>accounts.get('account-a').recipes[0].targetGp=70);
-  await dialog.getByText('Close').click();
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await page.evaluate(()=>setActiveView('costing'));
  }
  checks.push('recipe tools, margin comparison and mobile widths');
