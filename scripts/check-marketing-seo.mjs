@@ -45,6 +45,12 @@ for (const url of urls) {
   const title = html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim();
   const description = html.match(/<meta\s+name="description"\s+content="([^"]+)"/i)?.[1];
   const canonical = html.match(/<link\s+rel="canonical"\s+href="([^"]+)"/i)?.[1];
+  // Keep the active search experiment intact when updating calculator examples.
+  if (path === 'free-recipe-costing-calculator.html') {
+    assert.match(title || '', /cost per portion/i, 'Calculator title must state the per-portion outcome');
+    assert.match(description || '', /supplier pack prices/i, 'Calculator description must explain pack-price inputs');
+    assert.match(description || '', /no sign-up/i, 'Calculator description must explain free access');
+  }
   assert(title && title.length > 15, `Missing or weak title: ${path}`);
   assert(description && description.length > 50, `Missing or weak meta description: ${path}`);
   assert.equal(canonical, url, `Canonical does not match sitemap: ${path}`);
