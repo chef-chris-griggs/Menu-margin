@@ -37,6 +37,7 @@
   }
   // Exact public link tuples only. Never forward raw query strings or UTM content.
   const calculatorCampaigns = new Map([
+    ['bar_magazine/email/sharing_plate', 'bar_sharing_plate'],
     ['facebook/organic_social/same_dish_less_profit', 'facebook_same_dish'],
     ['facebook/organic_social/uk_catering_pack_cost', 'facebook_catering_pack'],
     ['facebook/organic_social/uk_chefs_usable_yield', 'facebook_chefs_yield'],
@@ -51,7 +52,17 @@
   ]);
   window.mepCalculatorCampaign = () => {
     if (!allowed || !loaded || readChoice() !== 'accepted' || location.origin !== 'https://miseenprice.co.uk') return null;
-    const params = new URLSearchParams(location.search);
+    let params = new URLSearchParams(location.search);
+    // Only the immediate GP to recipe step. Never copy the referring URL into storage or analytics.
+    if (location.pathname === '/free-recipe-costing-calculator' && !location.search && document.referrer) {
+      try {
+        const previous = new URL(document.referrer);
+        const consent = JSON.parse(localStorage.getItem(key));
+        if (previous.origin !== location.origin || previous.pathname !== '/food-gp-calculator' ||
+            !(consent.at <= performance.timeOrigin)) return null;
+        params = previous.searchParams;
+      } catch { return null; }
+    }
     const values = ['utm_source', 'utm_medium', 'utm_campaign'].map(name => params.getAll(name));
     if (values.some(parts => parts.length !== 1 || !/^[a-z0-9_]{1,50}$/.test(parts[0]))) return null;
     return calculatorCampaigns.get(values.map(parts => parts[0]).join('/')) || null;
@@ -111,6 +122,10 @@
   function event(name, details = {}) {
     if (allowed && loaded) gtag('event', name, {...details, user_data: {}});
   }
+  window.mepTransferOutcome = outcome => {
+    if (readChoice() === 'accepted' && ['invalid','waiting','blocked','timeout','unavailable','received'].includes(outcome))
+      event('calculator_transfer', {outcome});
+  };
   function init() {
     banner = document.createElement('aside');
     banner.className = 'mep-cookie-banner';
