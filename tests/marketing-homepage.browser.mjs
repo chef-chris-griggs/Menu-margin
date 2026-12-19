@@ -48,6 +48,9 @@ async function run(browserType,viewport) {
     page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>localStorage.setItem('mep-analytics-consent-v1',JSON.stringify({value:'rejected',at:Date.now()})));
     const response=await page.goto(origin+'/',{waitUntil:'networkidle'});
+    const coverage = page.getByRole('link', {name:'The Caterer’s hospitality technology roundup', exact:true});
+    check(await coverage.isVisible() && await coverage.getAttribute('href') === 'https://www.thecaterer.com/products--equipment/ai-reception-the-best-hospitality-technology', 'homepage must link to the verified independent coverage');
+    check((await page.getByText('This is a contributor article written by our founder, not an independent review.', {exact:false}).count()) === 1, 'founder article disclosure must remain');
     check(response.status()===200,'homepage did not return 200');
     check(response.headers()['content-security-policy']?.includes("script-src 'self'"),'Cloudflare CSP does not allow local calculator JavaScript');
     check(await page.title() === 'Recipe Costing App for UK Chefs | Mise en Price','wrong homepage title');
