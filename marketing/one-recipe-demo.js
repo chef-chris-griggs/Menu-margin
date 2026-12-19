@@ -123,6 +123,15 @@ document.getElementById('addIngredient').addEventListener('click',()=>{
 const presetParam=new URLSearchParams(location.search).getAll('example');
 const presetFields=['recipeName','portions','sellPrice'].map(id=>document.getElementById(id));
 const presets=new Map([
+  ['steak-pies',{
+    statusId:'pieExampleStatus', fields:['Steak pies (example)','20','9.00'], ingredients:[
+      ['Beef','4','kg','5','kg','45.00'],
+      ['Pastry (batch)','1','each','1','each','9.00'],
+      ['Onions (batch)','1','each','1','each','2.00'],
+      ['Stock and ale (batch)','1','each','1','each','6.00'],
+      ['Flour, oil and seasoning (batch)','1','each','1','each','1.00']
+    ]
+  }],
   ['burger',{
     statusId:'burgerExampleStatus', fields:['Cheeseburger (example)','1','9.50'], ingredients:[
       ['Burger patty','1','each','10','each','16.50'],
