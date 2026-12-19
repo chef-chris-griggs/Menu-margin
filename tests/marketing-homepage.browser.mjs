@@ -217,6 +217,12 @@ async function run(browserType,viewport) {
           await curry.goto(origin+'/recipe-costing-software');
           await curry.getByRole('link',{name:'See one supplier price change affect two dishes in the app'}).click();
           check(await curry.locator(':target').getAttribute('id')==='food-costing-software', 'hero jump must reach the actual app proof');
+          await curry.getByRole('link',{name:'Cost these 20 steak pies in the free calculator'}).click();
+          await curry.locator('#pieExampleStatus').waitFor({state:'visible'});
+          check(await curry.locator('#batchCost').textContent()==='£54.00' && await curry.locator('#portionCost').textContent()==='£2.70' && await curry.locator('#gpPercent').textContent()==='70.0%','Steak pie costing example');
+          await curry.locator('.demo-ingredient').first().locator('input[type="number"]').nth(2).fill('50');
+          check(await curry.locator('#portionCost').textContent()==='£2.90' && await curry.locator('#gpPercent').textContent()==='67.8%','Repriced pies must match the guide');
+          await curry.goto(origin+'/recipe-costing-software');
           const impact = curry.locator('#menu-impact');
           const change = impact.locator('#impact-cost');
           const combined = impact.locator('#impact-gp');

@@ -264,6 +264,8 @@ async function verifyHomepageEntry(engine, width, height, mobile) {
     check(await consent.getByRole('link',{name:'Privacy and cookies'}).getAttribute('href')==='/website-privacy','Privacy link remains available');
     await calculator.focus();
     await page.keyboard.press('Enter');
+    // WebKit may finish the same-document navigation after the key event resolves.
+    await page.waitForURL(url => url.hash === '#try-recipe', {timeout: 5000, waitUntil: 'commit'});
     check(new URL(page.url()).hash==='#try-recipe','Keyboard can reach calculator before making analytics choice');
     check(await page.evaluate(k=>localStorage.getItem(k)===null,key),'Calculator entry changes no consent settings');
     check(external.length===0,'Unchosen analytics triggers no third-party network requests');
