@@ -86,3 +86,23 @@ test('header yields ignore plating instructions and reject ranges or conflicts',
   const x=scan(header);assert.equal(x.yield,null,header);assert.match(x.warnings.join(' '),/Confirm number of portions/);
  }
 });
+
+test('reject quantities disguised as portions and compound counts',()=>{
+ for(const h of ['Portion: 250 g','Yield: 5 kg','Yield: 3 trays','Serves 2 adults and 2 children','Yield: 10 litres','Serves 10 plus 2 staff']){
+  const scan=parseRecipeText('Soup\n'+h+'\nIngredients\n250g peas');
+  assert.equal(scan.yield,null,h);assert.ok(scan.warnings.length);
+ }
+});
+test('counted produce, compact fractions and multipacks keep the original line',()=>{
+ for(const [raw,name,qty,unit] of [['2 x 400g tomatoes','tomatoes',800,'g'],['4 × 125g salmon','salmon',500,'g'],['1½ kg beef','beef',1.5,'kg'],['2 eggs','eggs',2,'each'],['4 onions','onions',4,'each'],['½ litre milk','milk',0.5,'l']]){
+  const [r]=parseRecipeText('Soup\nIngredients\n'+raw).ingredients;
+  assert.deepEqual([r.source,r.name,r.qty,r.qtyUnit],[raw,name,qty,unit]);
+ }
+});
+test('ambiguous separators offer both interpretations without choosing one',()=>{
+ const [row]=parseRecipeText('Soup\nIngredients\n1,500 g carrots').ingredients;
+ assert.equal(row.qty,null);
+ assert.equal(row.name,'carrots');
+ assert.equal(row.qtyUnit,'g');
+ assert.deepEqual(row.choices,[1.5,1500]);
+});

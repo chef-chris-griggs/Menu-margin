@@ -17,16 +17,26 @@ const action=/^(step\s*\d+|preheat|heat|cook|mix|stir|bake|simmer|serve|add)\b/i
 function number(s){const f=/^(\d+)\/(\d+)$/.exec(s);return f?Number(f[1])/Number(f[2]):Number(s.replace(",","."));}
 function ingredient(line){
  const raw=line.replace(/^\s*(?:(?:[-*]\s+|•\s*)|\d+[.)]\s+)/,"").trim();
- const first=amount.exec(raw),last=first?null:tail.exec(raw),m=first||last;
+ const counted=/^([1-9]\d{0,3})\s+(eggs?|onions?|lemons?|limes?|carrots?|apples?|potatoes|tomatoes|peppers?)$/i.exec(raw);
+ if(counted)return {name:counted[2],qty:Number(counted[1]),qtyUnit:'each',needsReview:false,source:raw};
+ const multiple=/^([1-9]\d{0,3})\s*[x×]\s*(.+)$/i.exec(raw);
+ const mixed=/^(\d*)\s*([½¼¾])\s*(.+)$/.exec(raw);
+ const measured=multiple?multiple[2]:mixed?(Number(mixed[1])+({'½':0.5,'¼':0.25,'¾':0.75})[mixed[2]])+' '+mixed[3]:raw;
+ const first=amount.exec(measured),last=first?null:tail.exec(raw),m=first||last;
  if(m){
   const candidateName=(first?m[3]:m[1]).replace(/\s*\(notes?\s+\d+\)\s*/gi,' ').trim();
   // Ingredient alternatives such as 'silken or soft tofu' are names, not uncertain quantities.
   if(/\d/.test(candidateName))return {name:raw,qty:null,qtyUnit:null,needsReview:true,source:raw};
   const numeric=first?m[1]:m[2];
-  if(/^\d+[,.]\d{3}$/.test(numeric))return {name:raw,qty:null,qtyUnit:null,needsReview:true,source:raw};
-  const qty=number(first?m[1]:m[2]),unit=UNIT[(first?m[2]:m[3]).toLowerCase()],name=candidateName;
+  if(/^\d+[,.]\d{3}$/.test(numeric)){
+   const factor=multiple?Number(multiple[1]):1;
+   const choices=[...new Set([number(numeric)*factor,Number(numeric.replace(/[,.]/,''))*factor])].filter(n=>n>0&&n<=100000);
+   return {name:candidateName,qty:null,qtyUnit:UNIT[(first?m[2]:m[3]).toLowerCase()],choices,needsReview:true,source:raw};
+  }
+  const qty=number(first?m[1]:m[2])*(multiple?Number(multiple[1]):1),unit=UNIT[(first?m[2]:m[3]).toLowerCase()],name=candidateName;
   if(Number.isFinite(qty)&&qty>0&&qty<=100000&&unit&&name.length<=200)return {name,qty,qtyUnit:unit,needsReview:false,source:raw};
  }
+ if(multiple||mixed)return {name:raw,qty:null,qtyUnit:null,needsReview:true,source:raw};
  const unmeasured=/^(\d+(?:[.,]\d+)?|\d+\/\d+)\s+(.+)$/.exec(raw);
  if(unmeasured&&/[a-z]/i.test(unmeasured[2])&&!/^[-+]/.test(raw)){
   const name=unmeasured[2].replace(/^(?:tbsp|tsp|tablespoons?|teaspoons?)\s+/i,'').replace(/,.*$/,'').replace(/\s*\(notes?\s+\d+\)/gi,'').trim();
@@ -51,9 +61,11 @@ export function parseRecipeText(text){
   const yieldMatch=servings||countLine;
   if(yieldMatch){
    const count=Number(yieldMatch[1]),tail=line.slice(yieldMatch.index+yieldMatch[0].length);
-   if(!count||count>100000||/^\s*(?:[-–—/]|to\b|or\b|[.,]\d|[½¼¾]|\d)/i.test(tail)||
-      /^makes/i.test(yieldMatch[0])&&!/^\s*(?:portions?|servings?)?\s*(?:$|[|,;])/i.test(tail)||
-      /\b(?:serves|yield|makes)\s*:?\s*\d/i.test(tail)||yieldCount!==null&&yieldCount!==count){
+   // Only accept a portion count. Weights, containers and compound counts need a chef.
+   const suffix=tail.split('|')[0].trim();
+   const valid=countLine ? !suffix : /^(?:portions?|servings?|people|persons?|covers?)?$/i.test(suffix);
+   if(!count||count>100000||!valid||/^portion\s*:/i.test(yieldMatch[0])||
+      /\b(?:serves|yield|makes|portions?)\s*:?\s*\d/i.test(tail)||yieldCount!==null&&yieldCount!==count){
     uncertainYield=true;
    }else yieldCount=count;
    continue;

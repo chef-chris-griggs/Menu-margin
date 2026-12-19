@@ -29,7 +29,7 @@ try{
   window.confirm=()=>true;window.MenuMarginScanner={reset(){}};
   document.body.classList.add('mm-authenticated');
  });
- for(const js of ['js/pricing.js','js/recipe.js','js/pricebook.js','js/invoice.js'])await page.addScriptTag({path:path.join(root,js)});
+ for(const js of ['js/pricing.js','js/recipe.js','js/pricebook.js','js/invoice.js','js/price-impact.js','js/recipe-attention.js'])await page.addScriptTag({path:path.join(root,js)});
  await page.evaluate(async()=>{
   const c=document.createElement('canvas');c.width=600;c.height=900;const blob=await new Promise(r=>c.toBlob(r));
   window.importButter=(price,{description=' BUTTER ',supplier='Bidfood',code='B1',size=1,unit='kg',forceTarget}={})=>{
@@ -40,6 +40,29 @@ try{
   };
   loadRecipe(readLibrary()[0]);setActiveView('costing');
  });
+ for(const width of [375,430,1280]){
+  await page.setViewportSize({width,height:900});
+  await page.locator('#kitchenTools').click();
+  const dialog=page.locator('#mmKitchenDialog');
+  assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await dialog.getByLabel('Trimming').fill('20');
+  assert.match(await dialog.innerText(),/125 g/);
+  assert.match(await dialog.innerText(),/Bidfood.*10.00/);
+  await dialog.getByLabel('New portions').fill('8');
+  await dialog.getByText('Scale draft').click();
+  assert.equal(await page.locator('#ingredients .qty').inputValue(),'200');
+  await page.locator('#kitchenTools').click();
+  await dialog.getByLabel('Menu price').fill('12');
+  await dialog.getByLabel('VAT rate').fill('20');
+  await dialog.getByText('Use net selling price').click();
+  assert.equal(Number(await page.locator('#sellingPrice').inputValue()),10);
+  await page.evaluate(()=>{loadRecipe(readLibrary()[0]);setActiveView('recipes')});
+  await page.locator('#gpOverview').click();
+  assert.match(await dialog.innerText(),/95\.0% GP/);
+  await dialog.getByText('Close').click();
+  await page.evaluate(()=>setActiveView('costing'));
+ }
+ checks.push('recipe tools, margin comparison and mobile widths');
  assert.equal(await page.locator('#ingredients .price').inputValue(),'10');
  assert.equal(await page.locator('#ingredients .price').evaluate(e=>e.readOnly),true);
  checks.push('legacy exact-name row links and supplier-price fields are protected');

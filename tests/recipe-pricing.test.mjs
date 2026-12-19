@@ -68,3 +68,14 @@ test('price refresh is idempotent and does not append or delete ingredients',()=
  const a=api.mmResolveRecipePrices(recipe,book),b=api.mmResolveRecipePrices(a,book);
  assert.deepEqual(plain(a),plain(b));assert.equal(b.ingredients.length,2);assert.equal(b.ingredients[1].price,10);
 });
+
+test('editor, print and CSV agree on half pennies without grouping CSV amounts',async()=>{
+ const src=await readFile(new URL('../js/recipe.js',import.meta.url),'utf8');
+ const {money,mmCsvAmount}=vm.runInNewContext(src.slice(src.indexOf('const money='),src.indexOf('const escapeCsv='))+'\n({money,mmCsvAmount})');
+ for(const n of [1.005,2.675,1234.565,-1.005]){
+  assert.equal(mmCsvAmount(n),money(n).replace(/[£,]/g,''));
+ }
+ assert.equal(mmCsvAmount(1.005),'1.01');
+ assert.match(src,/moneyPrint = value => money\(/);
+ assert.match(src,/mmCsvAmount\(costPerPortion\)/);
+});

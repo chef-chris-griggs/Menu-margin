@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'menumargin-shell-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.0.41-signin-retry';
+const CACHE_NAME = CACHE_PREFIX + 'v2.0.42-costing';
 const cachedResponse = request => caches.open(CACHE_NAME).then(cache => cache.match(request));
 const SHELL = [
   "./",
@@ -33,13 +33,13 @@ const SHELL = [
   "./js/auth-recovery.js?v=20261215-confirmation",
   "./js/app-analytics.js?v=6-partner-trials",
   "./js/calculator-draft.js?v=20261215-costing",
-  "./js/auth.js?v=20261218-signin-retry",
-  "./js/recipe.js?v=20261215-recovery",
+  "./js/auth.js?v=20261219-costing",
+  "./js/recipe.js?v=20261219-costing",
   "./js/pricebook.js?v=2.2.0-menu-share",
   "./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf",
   "./js/invoice.js?v=2.1.3-stock-first-import",
-  "./js/recipe-scan-ui.mjs?v=20261215-recovery",
-  "./js/recipe-scan-parser.mjs?v=0.5.2-yield",
+  "./js/recipe-scan-ui.mjs?v=20261219-costing",
+  "./js/recipe-scan-parser.mjs?v=0.5.3-portions",
   "./js/recipe-price-suggestions.mjs?v=0.5.0-manual-prices",
   "./js/startup.js?v=2.1.3-email",
   "./js/menu.js?v=2.2.0",
