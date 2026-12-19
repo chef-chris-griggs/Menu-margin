@@ -12,8 +12,14 @@
  function drawSample(){
   const price=samplePrice.valueAsNumber,valid=samplePrice.value!==''&&samplePrice.validity.valid&&Number.isFinite(price);
   samplePrice.setAttribute('aria-invalid',String(!valid));byId('sampleDishError').hidden=valid;
+  const effect=byId('sampleEffect');
+  if(effect)effect.textContent='';
   if(!valid){text('samplePortion','—');text('sampleGp','—');return;}
   const portion=sampleSides+mmIngredientCost({name:'Chicken',qty:150,qtyUnit:'g',pack:5,packUnit:'kg',price}).cost;
+  if(effect){
+   const delta=(price-20)*3;
+   effect.textContent=delta===0?'Step 2. Try £25 to see the effect on 100 wraps.':'Step 2. Compared with £20 per pack, 100 wraps cost '+money(Math.abs(delta))+(delta>0?' more.':' less.')+' Step 3. Cost your own dish below.';
+  }
   text('samplePortion',money(portion));text('sampleGp',((sampleSellingPrice-portion)/sampleSellingPrice*100).toFixed(1)+'%');
  }
  function closeSample(){
@@ -133,6 +139,9 @@
   drawSample();steps.hidden=true;sample.hidden=false;focus(byId('sampleDishTitle'));
  });
  samplePrice?.addEventListener('input',drawSample);
+ for(const [id,value] of [['sampleRise','25.00'],['sampleReset','20.00']]){
+  byId(id)?.addEventListener('click',()=>{samplePrice.value=value;drawSample()});
+ }
  byId('sampleBack')?.addEventListener('click',()=>{closeSample();focus(sampleButton);});
  byId('sampleOwnDish')?.addEventListener('click',()=>{
   if(!refresh()?.offerSample)return;

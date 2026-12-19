@@ -128,6 +128,10 @@ try{
  assert.equal(await page.locator('#sampleDishTitle').evaluate(el=>el===document.activeElement),true);
  assert.equal(await page.locator('#samplePortion').textContent(),'£1.50');
  assert.equal(await page.locator('#sampleGp').textContent(),'75.0%');
+ await page.locator('#sampleRise').click();
+ assert.match(await page.locator('#sampleEffect').innerText(),/£15.00 more/);
+ await page.locator('#sampleReset').click();
+ assert.equal(await packPrice.inputValue(),'20.00');
  await packPrice.fill('25');
  assert.equal(await page.locator('#samplePortion').textContent(),'£1.65');
  assert.equal(await page.locator('#sampleGp').textContent(),'72.5%');

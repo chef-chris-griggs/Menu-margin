@@ -524,6 +524,7 @@ document.getElementById('discardPending').addEventListener('click',()=>{
  if(draft?.deferred&&confirm('Discard this recovery draft from this device?'))mmClearRecipeDraft();
 });
 function mmClearPrivateUi(){
+  window.mmClearQuantityUndo?.();
   document.getElementById("mmKitchenDialog")?.remove();
   mmEditorDraft=null;
   document.getElementById('pendingDraft').hidden=true;

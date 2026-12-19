@@ -71,6 +71,8 @@ try{
  await page.waitForFunction(()=>document.getElementById('priceImpactStatus').textContent.includes('2 recipes cost more'));
  assert.equal(await page.locator('#priceImpactList article').count(),6);assert.equal(await card('Mash').locator('.price-impact-metrics').textContent(),'Cost per portion£0.25 → £0.30Gross profit95.0% → 94.0%');
  assert.match(await card('Mash').textContent(),/Now below your 95% GP target/);
+ await card('Mash').getByLabel('Portions sold per week').fill('100');
+ assert.match(await card('Mash').textContent(),/£5.00 more per week/);
  await card('Mash').locator('.price-impact-breakdown summary').click();assert.match(await card('Mash').textContent(),/TEST supplier A/);assert.doesNotMatch(await card('Mash').textContent(),/TEST supplier B/);
  assert.match(await card('Missing selling price').textContent(),/Selling price needed/);
  assert.doesNotMatch(await card('Unclear VAT').textContent(),/Gross profit/);assert.match(await card('Unclear VAT').textContent(),/Check VAT/);
