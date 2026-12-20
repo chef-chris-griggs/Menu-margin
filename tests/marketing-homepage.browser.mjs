@@ -558,6 +558,18 @@ async function run(browserType,viewport) {
     check(await templatePage.locator('.template-hero').evaluate(e=>parseFloat(getComputedStyle(e).borderRadius))===22,'template stylesheet blocked or missing');
     check(templateErrors.length===0,'template browser errors '+templateErrors.join('; '));
     await templatePage.close();
+    const dishes = await browser.newPage({viewport});
+    for (const [id, status, cost] of [
+      ['pies','pieExampleStatus','£2.70'], ['burger','burgerExampleStatus','£2.80'],
+      ['curry','ricePriceExampleStatus','£2.40'], ['fries','loadedFriesExampleStatus','£1.16']
+    ]) {
+      await dishes.goto(origin+'/recipe-costing-examples');
+      check(await dishes.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'example page overflow');
+      await dishes.locator('#'+id+' .seo-button').click();
+      await dishes.locator('#'+status).waitFor({state:'visible'});
+      check(await dishes.locator('#portionCost').textContent()===cost,'wrong example cost for '+id);
+    }
+    await dishes.close();
     await page.close();
     console.log('PASS',browserType.name(),viewport.width+'x'+viewport.height,'checks',count,'screenshots',assetResults.map(x=>x.width+'x'+x.height).join(','));
   } finally {await browser.close();}
