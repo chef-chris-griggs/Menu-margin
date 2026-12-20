@@ -278,6 +278,9 @@
         }
         event('app_link_click', {link_purpose: trialLink ? 'start_trial' : 'open_app'});
       }
+      if (readChoice() === 'accepted' && url.origin === location.origin && url.pathname === '/menu-cost-analysis.xlsx') {
+        event('menu_sheet_download_click', {file_format: 'xlsx'});
+      }
       if (readChoice() === 'accepted' && url.origin === location.origin && ['/recipe-costing-template.csv','/recipe-costing-template.xlsx'].includes(url.pathname)) {
         event('costing_template_download', {file_format: url.pathname.endsWith('.xlsx') ? 'xlsx' : 'csv'});
       }
