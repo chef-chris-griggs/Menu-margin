@@ -195,6 +195,7 @@
     });
     // Fixed labels only. Never send field values, visible results or link URLs.
     const tools = new Map([
+      ['/food-truck-menu-costing', 'food_truck_pitch'],
       ['/buffet-pricing-calculator', 'buffet_pricing'],
       ['/food-waste-yield-calculator', 'food_waste_yield'],
       ['/menu-price-vat-calculator', 'menu_price_vat'],
