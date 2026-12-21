@@ -28,10 +28,10 @@
   samplePrice.value='20.00';drawSample();
  }
  const copy=[
-  ['Add ingredient prices','Use supplier prices or enter your own pack prices as you cost the recipe.','Add supplier prices'],
+  ['Add ingredient prices','Start with one dish you sell often. Add pack prices, enter your batch yield and check the cost per portion.','Add supplier prices'],
   ['Build your recipe','Scan a recipe or enter it yourself. Check the portions, quantities, units and pack prices.','Go to your recipe'],
   ['Enter your selling price','Use the actual selling price per portion, excluding VAT, to see your gross profit.','Enter selling price'],
-  ['Save your recipe','Review your costing, then choose Save recipe to add this dish to your library.','Save recipe']
+  ['Save your recipe','Check your GP per portion, then choose Save recipe. Reopen it when your next invoice arrives to see whether your margin has changed.','Save recipe']
  ];
  let account=null,savedIds=new Set(),hasBookPrices=false,cacheDirty=true,visibleForVisit=false,pendingStart=true,finishedId=null,scheduled=false,current=null;
  const text=(id,value)=>{const node=byId(id);if(node&&node.textContent!==value)node.textContent=value;};
@@ -80,7 +80,7 @@
   current={id,done,count,next,recipeId,saved,offerScan,offerSample};
   visible(visibleForVisit);panel.classList.toggle('is-complete',saved);panel.dataset.completed=String(count);
   text('firstUseProgress',count+' of 4 done');
-  const content=next<0?['Recipe saved','Find this recipe in Recipes whenever you need it.','Open your recipes']:offerScan?['Cost your first dish','Choose a recipe photo or PDF, then check the ingredients and add your pack prices. You can also enter a dish by hand.','Scan a recipe']:copy[next];
+  const content=next<0?['Recipe saved','Find this recipe in Recipes whenever you need it.','Open your recipes']:offerScan?['Cost your first dish','Pick a dish you sell often. Scan a photo or PDF, or enter it by hand. Check the batch portions and add your pack prices.','Scan a recipe']:copy[next];
   text('firstUseNext',content[0]);text('firstUseHint',content[1]);text('firstUseNextAction',content[2]);
   byId('firstUseManual').hidden=next!==0;
   text('firstUseManual',offerScan?'Enter recipe by hand':'Use own pack prices');
