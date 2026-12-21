@@ -61,3 +61,11 @@
 }
 
 #demoForm [aria-invalid="true"]{border-color:#9c3025;box-shadow:0 0 0 1px #9c3025}
+
+#dishExamples { margin-bottom: 16px; border: 1px solid #bdd7ca; border-radius: 12px; background: #f2f8f4; color: #153e35; }
+#dishExamples summary { cursor: pointer; padding: 14px; font-weight: 700; }
+#dishExamples p { margin: 0 14px 14px; }
+#dishExamples .dish-options:not([hidden]) { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); margin: 14px; }
+#dishExamples button { font: inherit; font-weight: 650; text-align: left; color: #153e35; border: 1px solid #638979; background: white; border-radius: 9px; padding: 12px; cursor: pointer; min-height: 46px; }
+#dishExamples button:hover { background: #e3f2e9; }
+#dishExamples :is(button,summary):focus-visible { outline: 3px solid #286b51; outline-offset: 2px; }
