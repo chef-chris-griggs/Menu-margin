@@ -1,0 +1,8 @@
+#pitch-fee { scroll-margin-top: 6rem; }
+#pitch-tool { background: #eef6f1; color: #153e35; padding: clamp(16px, 3vw, 30px); border-radius: 18px; }
+#pitch-tool .pitch-fields, #pitch-tool .pitch-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 16px; }
+#pitch-tool label { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; font-weight: 600; }
+#pitch-tool input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px; background: white; color: #153e35; font-size: 18px; border: 1px solid #668278; border-radius: 8px; }
+#pitch-tool .pitch-summary { margin: 20px 0 12px; padding: 18px; border-radius: 12px; background: #153e35; color: white; }
+#pitch-tool strong { display: block; font-size: 1.25rem; overflow-wrap: anywhere; color: white; }
+#pitch-tool button { font: inherit; color: inherit; background: transparent; border: 0; min-height: 44px; cursor: pointer; text-decoration: underline; }
