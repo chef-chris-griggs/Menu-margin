@@ -299,12 +299,27 @@ async function run(browserType,viewport) {
           exampleTotal+=calculated;
         }
         check(Math.abs(exampleTotal-24)<0.000001, 'visible ingredient table must total £24');
+        const chooseDish = async key => {
+          await seo.locator('#dishExamples summary').click();
+          await seo.locator('[data-dish="'+key+'"]').click();
+        };
+        await seo.locator('#recipeName').fill('Keep this dish');
+        seo.once('dialog',dialog=>dialog.dismiss());
+        await chooseDish('burger');
+        check(await seo.locator('#recipeName').inputValue()==='Keep this dish','cancel example switch preserves edits');
+        await seo.locator('#dishExamples summary').click();
+        seo.once('dialog',dialog=>dialog.accept());
+        for (const [key,cost] of [['burger','£2.80'],['rice-price-change','£2.40'],['loaded-fries','£1.16'],['steak-pies','£2.70']]) {
+          await chooseDish(key);
+          check(await seo.locator('#portionCost').textContent()===cost,'on-page preset cost '+key);
+          check(await seo.locator('#demoForm [id$="ExampleStatus"]:not([hidden]):not(#soupExampleStatus)').count()===1,'only active dish should be labelled');
+        }
         const loadSoup=seo.getByRole('button',{name:'Load 20-portion soup example'});
         await seo.locator('#recipeName').fill('My own soup');
         seo.once('dialog',dialog=>dialog.dismiss());
         await loadSoup.click();
         check(await seo.locator('#recipeName').inputValue()==='My own soup', 'cancelling must preserve user edits');
-        check(await seo.locator('.demo-ingredient').count()===3, 'cancelling must preserve ingredients');
+        check(await seo.locator('.demo-ingredient').count()===5, 'cancelling must preserve ingredients');
         await seo.route('https://www.googletagmanager.com/**',route=>route.fulfill({body:'',contentType:'text/javascript'}));
         await seo.getByRole('button',{name:'Accept analytics',exact:true}).click();
         const calculatorEvents=()=>seo.evaluate(()=>window.dataLayer.filter(event=>event[0]==='event' && event[1].startsWith('calculator_')).map(event=>event[1]));
