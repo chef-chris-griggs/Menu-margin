@@ -376,11 +376,51 @@ async function mmRefreshBillingMode(userId){
   }
   return mmBillingEnabled;
 }
+let mmTrialRevision=0;
+async function mmTrialGuide(user,gate,state){
+ const revision=++mmTrialRevision;
+ const tip=document.getElementById('mmTrialTip');
+ if(tip)tip.hidden=true;
+ const button=document.getElementById('mmStartTrial');
+ const intro=document.getElementById('mmTrialIntro');
+ const title=document.getElementById('mmSubscriptionTitle');
+ if(!intro||!tip||!title||!button)return;
+ if(gate){
+  for(const el of [intro,title,button]){
+   el.dataset.original ||= el.textContent;
+   el.textContent=el.dataset.original;
+  }
+  if(state==='success')return;
+ }
+ try{
+  const {data:t,error}=await mmSupabase.rpc('mep_my_trial_summary');
+  if(error||!t||revision!==mmTrialRevision||mmUser?.id!==user.id||mmSigningOut)return;
+  if(gate){
+   if(!t.expired||button.disabled||document.getElementById('mmSubscriptionGate').hidden)return;
+   title.textContent='Your free trial has ended';
+   intro.textContent=(t.count===1?'You have 1 saved recipe. ':t.count>1?'You have '+t.count+' saved recipes. ':'')+'Subscribe to '+(t.count?'reopen your recipes and update your costs.':'cost dishes and track supplier prices.')+' You have not been charged for the free trial.';
+   button.textContent='Subscribe for £9.99/month';
+   document.getElementById('mmBillingMessage').textContent=(state==='cancelled'?'Checkout was cancelled. ':'')+'You only pay when you confirm in Stripe.';
+   return;
+  }
+  if(t.expired||!document.body.classList.contains('mm-authenticated'))return;
+  const day=1+Math.floor((Date.now()-Date.parse(t.started))/86400000);
+  const end=new Date(t.ends).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
+  let copy='';
+  if(day>=12)copy='Your trial ends '+end+' UK time. No automatic charge. After that, sign in and choose Subscribe for £9.99/month to keep costing dishes.';
+  else if(day>=7)copy='A £1 rise on a 5 kg pack adds 5p to a 250 g portion. At 200 portions that costs £10. Check a pack price against your latest invoice.';
+  else if(day>=3&&!t.count)copy='Need help costing your first dish?';
+  if(!copy)return;
+  tip.querySelector('span').textContent=copy;
+  tip.hidden=false;
+ }catch{ /* Optional guidance must never block sign-in or checkout. */ }
+}
 function mmShowSubscriptionGate(user){
   mmCloudReady=false;mmCloudOffline=false;document.body.classList.remove('mm-authenticated');document.body.classList.add('mm-payment-required');
   document.getElementById('mmSubscriptionGate').hidden=false;
   document.getElementById('mmBillingWelcome').textContent='Signed in as '+(user.email||'your account')+'.';
   const state=new URL(window.location.href).searchParams.get('billing');
+  void mmTrialGuide(user,true,state);
   document.getElementById('mmBillingMessage').textContent=state==='success'
     ?'Checkout is complete. Stripe is confirming your subscription. Choose Check access to refresh your account.'
     :state==='cancelled'?'Checkout was cancelled. Your account is unchanged. Choose Check access or return to subscription options.'
@@ -461,6 +501,7 @@ function mmEnterApp(user,force=false){
     if(mmUser?.id!==user.id||mmRecoveryMode!=='none')return;
     document.body.classList.remove('mm-payment-required');document.getElementById('mmSubscriptionGate').hidden=true;
     document.body.classList.add('mm-authenticated');
+    void mmTrialGuide(user,false);
     document.getElementById('mmAccountLabel').textContent='Signed in: '+(user.email||'your account');
     document.getElementById('mmManageBillingAccount').hidden=!mmBillingEnabled;
     document.getElementById('mmRetryStartup').hidden=true;
@@ -748,6 +789,7 @@ function mmShowTrialSignup(focusEmail=false){
  heading.textContent='Start your 14-day free trial';
  if(intro)intro.textContent='Enter your email and choose a password. No card required and no automatic charge.';
  signupButton.hidden=false;
+ const tips=document.getElementById('mmTipsField');if(tips)tips.hidden=false;
  signupButton.type='submit';
  document.getElementById('mmPassword').autocomplete='new-password';
  signupButton.classList.remove('secondary');
@@ -761,6 +803,7 @@ if(!mmCallbackHasError&&new URLSearchParams(window.location.search).get('intent'
 }else if(trialEntry&&chooseTrial){
  trialEntry.hidden=false;
  signupButton.hidden=true;
+ {const field=document.getElementById('mmTipsField');if(field){field.hidden=true;document.getElementById('mmTipsConsent').checked=false;}}
  signInButton.classList.add('secondary');
  chooseTrial.addEventListener('click',()=>mmShowTrialSignup(true));
 }
@@ -770,6 +813,7 @@ let mmWaitingForConfirmation=false,mmSignupSending=false;
 function mmShowConfirmationStep(){
  mmWaitingForConfirmation=true;
  signupButton.hidden=true;
+ {const field=document.getElementById('mmTipsField');if(field){field.hidden=true;document.getElementById('mmTipsConsent').checked=false;}}
  signInButton.parentElement.insertBefore(signInButton,signupButton);
  signInButton.classList.remove('secondary');
  document.getElementById('mmPassword').autocomplete='current-password';
@@ -795,6 +839,7 @@ async function mmCreateAccount(){
   const options = {emailRedirectTo: MM_AUTH_REDIRECT_URL};
   const source = document.getElementById('mmSignupSource').value;
   if (source) options.data = {signup_source: source};
+  if(document.getElementById('mmTipsConsent')?.checked) options.data={...options.data,trial_tips_v1:true};
   mmAuthMessage('Creating your account…');
   mmSignupSending=true;
   signupButton.disabled=true;
