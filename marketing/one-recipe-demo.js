@@ -363,6 +363,28 @@ if(loadSoupExample){
     document.getElementById('copyDemoStatus').textContent = '';
     document.getElementById('recipeCopyFallback')?.remove();
   }
+  const picker = document.getElementById('dishExamples');
+  if (picker) {
+    picker.querySelector('.dish-options').hidden = false;
+    picker.addEventListener('click', event => {
+      const button = event.target.closest('button[data-dish]');
+      const dish = presets.get(button?.dataset.dish);
+      if (!dish) return;
+      if (edited && !window.confirm('Replace your current entries with the selected dish?')) return;
+      clearExampleLabels();
+      status.textContent = '';
+      document.getElementById('demoAddStatus').textContent = '';
+      comparison.open = false;
+      comparisonPrice.value = '';
+      dish.fields.forEach((value, index) => { presetFields[index].value = value; });
+      rows.replaceChildren();
+      dish.ingredients.forEach(addRow);
+      document.getElementById(dish.statusId).hidden = false;
+      edited = false;
+      picker.open = false;
+      picker.querySelector('summary').focus();
+    });
+  }
   const measure=text=>text.match(/^(\d+(?:\.\d+)?)\s+(g|kg|ml|l|each)$/)?.slice(1);
   const price=text=>text?.trim().match(/^£(\d+(?:\.\d{2})?)$/)?.[1];
   const samplePortions=document.getElementById('soup-example-portions')?.textContent.trim();
