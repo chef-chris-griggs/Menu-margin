@@ -73,6 +73,7 @@
     </div>
     <div class="mm-field"><label for="mmEmail">Email address</label><input id="mmEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
     <div class="mm-field"><label for="mmPassword">Password</label><input id="mmPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></div>
+    <div hidden id="mmTipsField"><label><input type="checkbox" id="mmTipsConsent" style="width:auto"> Email me up to three emails with trial tips and a subscription reminder from Chris. Optional. Reply STOP to opt out.</label></div>
     <div class="mm-actions"><button type="submit" id="mmSignIn">Sign in</button><button type="button" class="secondary" id="mmSignUp">Create account</button><button type="button" class="text-button" id="mmReset">Forgot password?</button></div>
     <button type="button" id="mmResendConfirmation" class="text-button" hidden>Resend confirmation email</button>
     <p id="mmResendConfirmationStatus" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -112,7 +113,7 @@
   <h1 id="mmSubscriptionTitle">Continue with Mise en Price</h1>
   <p><strong>Keep your recipes and supplier prices together.</strong> Scan invoices, spot dishes below target GP and compare supplier costs per kilo, litre or item.</p>
   <p id="mmBillingWelcome">Signed in to your account.</p>
-  <p><strong>New to Mise en Price?</strong> Your first 14 days are free, with no card required. If your free trial has already ended, you can choose to subscribe for £9.99/month through secure Stripe checkout. There is no automatic charge at the end of a card-free trial.</p>
+  <p id="mmTrialIntro"><strong>New to Mise en Price?</strong> Your first 14 days are free, with no card required. If your free trial has already ended, you can choose to subscribe for £9.99/month through secure Stripe checkout. There is no automatic charge at the end of a card-free trial.</p>
   <div class="mm-actions"><button type="button" id="mmStartTrial">Continue — free trial or subscribe</button><button type="button" class="secondary" id="mmManageBilling">Manage billing</button><button type="button" class="secondary" id="mmCheckBilling">Check access</button><button type="button" class="secondary" id="mmBillingSignOut">Sign out</button></div>
   <div id="mmBillingMessage" role="status" aria-live="polite">We'll check your free-trial eligibility first. If you've already used your trial, you'll be taken to checkout to choose whether to subscribe.</div>
 </section>
@@ -141,6 +142,7 @@
 </nav>
 
 <main id="appMain">
+  <aside id="mmTrialTip" class="first-use-guide" hidden><span></span> <a href="mailto:miseenprice@gmail.com?subject=Recipe%20costing%20help">Ask Chris for help</a></aside>
   <section id="pendingDraft" class="card" hidden>
     <p>A previous draft is available on this device. A new edit will replace it.</p>
     <button type="button" id="restorePending">Restore draft</button>
@@ -154,10 +156,10 @@
   </section>
   <aside id="firstUseGuide" class="first-use-guide" aria-labelledby="firstUseTitle" hidden>
     <details id="firstUseDetails" open>
-      <summary><span id="firstUseTitle">Your first costed recipe</span><span id="firstUseProgress" role="status" aria-live="polite">0 of 4 done</span><svg aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
+      <summary><span id="firstUseTitle">Cost your first dish</span><span id="firstUseProgress" role="status" aria-live="polite">0 of 4 done</span><svg aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
       <div class="first-use-body" id="firstUseSteps">
         <h2 id="firstUseNext">Add ingredient prices</h2>
-        <p id="firstUseHint">Use supplier prices or enter your own pack prices as you cost the recipe.</p>
+        <p id="firstUseHint">Start with one dish you sell often. Add pack prices, enter your batch yield and check the cost per portion.</p>
         <div class="first-use-actions">
           <button type="button" id="firstUseNextAction" data-guide-action="next">Add supplier prices</button>
           <button type="button" id="firstUseManual" class="secondary" data-guide-action="manual">Use own pack prices</button>
@@ -488,7 +490,7 @@
 <script src="./js/auth-recovery.js?v=20261215-confirmation"></script>
 <script src="./js/app-analytics.js?v=6-partner-trials"></script>
 <script src="./js/calculator-draft.js?v=20261215-costing"></script>
-<script src="./js/auth.js?v=20261219-kitchen"></script>
+<script src="./js/auth.js?v=20261221-trial"></script>
 <script src="./js/recipe.js?v=20261219-kitchen"></script>
 <script src="./js/pricebook.js?v=2.2.0-menu-share"></script>
 <script src="./vendor/scanner/client.js?v=2.0.4-native-recipe-pdf"></script>
