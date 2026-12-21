@@ -434,6 +434,21 @@ async function run(browserType,viewport) {
       await burger.locator('#burgerExampleStatus').waitFor({state:'visible'});
       check(await burger.locator('#portionCost').textContent()==='£2.80' && await burger.locator('#gpPercent').textContent()==='70.5%', 'burger must match the guide');
     } finally { await burger.close(); }
+    const pitch = fries.locator('#pitch-tool');
+    const figures = () => pitch.locator('strong').allTextContents();
+    check(await pitch.isVisible() && (await figures()).join('|')==='£6.45|47|£87.00','pitch fee example');
+    const volume = pitch.getByLabel('Expected servings sold');
+    await volume.fill('46');
+    check((await figures())[2]==='-£3.30','below break even');
+    await volume.fill('47');
+    check((await figures())[2]==='£3.15','above break even');
+    await volume.fill('1.5');
+    check(!(await figures()).length,'invalid servings must clear stale totals');
+    await volume.fill('60');
+    await pitch.getByLabel('Selling price per serving').fill('3.05');
+    check((await figures())[1]==='No positive sales volume breaks even','zero contribution');
+    await pitch.getByRole('button').click();
+    check((await figures())[1]==='47','reset trading example');
     const traderOffer = fries.locator('section[aria-labelledby="keep-trading-costs-current"]');
     check(await traderOffer.isVisible() && (await traderOffer.textContent()).includes('update that pack once'), 'street-food app offer must explain retained costing');
     const offerCopy = await traderOffer.textContent();
