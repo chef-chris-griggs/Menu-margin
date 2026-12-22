@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Price per 100g Calculator UK | Compare Cost per kg</title>
-  <meta name="description" content="Enter a pack price and weight in grams or kilos. Compare two suppliers, see the cost per portion and check the difference over 100 servings. No sign-up.">
+  <meta name="description" content="Compare two packs in grams or kilos. See the price per 100g, cost per portion and maximum price for a second pack at the same rate. No sign-up.">
   <meta name="robots" content="index, follow"><meta name="theme-color" content="#153e35">
   <link rel="canonical" href="https://miseenprice.co.uk/price-per-100g-calculator">
   <meta property="og:type" content="website"><meta property="og:title" content="Price per 100g Calculator UK | Compare Cost per kg">
-  <meta property="og:description" content="Enter a pack price and weight in grams or kilos. Compare two suppliers, see the cost per portion and check the difference over 100 servings. No sign-up.">
+  <meta property="og:description" content="Compare two packs in grams or kilos. See the price per 100g, cost per portion and maximum price for a second pack at the same rate. No sign-up.">
   <meta property="og:url" content="https://miseenprice.co.uk/price-per-100g-calculator">
   <meta property="og:image" content="https://miseenprice.co.uk/social-preview.png?v=2">
 
   <link rel="stylesheet" href="./gp-page-redesign.css?v=20261213-vat-gp">
   <link rel="stylesheet" href="./pack-price.css">
-  <script src="./pack-price.js" defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://miseenprice.co.uk/price-per-100g-calculator", "name": "Price per 100g Calculator UK | Compare Cost per kg", "description": "Enter a pack price and weight in grams or kilos. Compare two suppliers, see the cost per portion and check the difference over 100 servings. No sign-up.", "isPartOf": {"@type": "WebSite", "name": "Mise en Price", "url": "https://miseenprice.co.uk/"}}</script>
+  <script src="./pack-price.js?v=quote-1" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://miseenprice.co.uk/price-per-100g-calculator", "name": "Price per 100g Calculator UK | Compare Cost per kg", "description": "Compare two packs in grams or kilos. See the price per 100g, cost per portion and maximum price for a second pack at the same rate. No sign-up.", "isPartOf": {"@type": "WebSite", "name": "Mise en Price", "url": "https://miseenprice.co.uk/"}}</script>
   <link rel="stylesheet" href="./analytics.css">
-  <script src="./analytics.js?v=20261213-tool-results" defer></script>
+  <script src="./analytics.js?v=quote-1" defer></script>
 
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -36,7 +36,7 @@
   <section class="hero gp-hero">
     <div class="container pack-wrap">
       <h1>Price per 100g calculator</h1>
-      <p class="lead">Enter a pack price and weight to see the cost per 100g, per kg and per portion. Compare a second pack to see which costs less to serve.</p>
+      <p class="lead">Enter a pack price and weight to see the cost per 100g, per kg and per portion. Use your current pack as A and a new quote as B to see the most you can pay for B at the same rate.</p>
       <noscript>Enable JavaScript to compare your packs, or use the formula below.</noscript>
       <div id="packs" hidden>
         <div class="pack-tools">
@@ -75,9 +75,15 @@
 
         </div>
         <p role="status" id="pack-result"></p>
+        <p id="pack-limit" role="status" hidden></p>
         <p class="pack-note">Use the same VAT basis for both prices. The calculator uses unrounded costs for comparisons. No account needed.</p>
       </div>
       <a class="next-dish" href="./free-recipe-costing-calculator#try-recipe">Open the free recipe costing calculator</a>
+      <section class="pack-trial" aria-labelledby="pack-trial-heading">
+        <h2 id="pack-trial-heading">Which dishes need repricing?</h2>
+        <p>Enter the chosen pack in your Mise en Price supplier price book and link it to saved recipes. Update the price once to see how each dish changes.</p>
+        <p><a class="next-dish" href="https://app.miseenprice.co.uk/?intent=trial">Start a 14-day free trial</a> · No card or automatic charge. £9.99 a month if you subscribe.</p>
+      </section>
       <div id="mep-home-consent-slot"></div>
     </div>
   </section>
@@ -85,7 +91,7 @@
     <h2>How to calculate price per 100g</h2>
     <p><strong>Pack price ÷ weight in grams × 100 = price per 100g.</strong> Multiply that result by 10 to get the price per kg. For a 750g pack costing £4.50, £4.50 ÷ 750 × 100 gives £0.60 per 100g, or £6 per kg.</p>
     <h2>Which box of mushrooms costs less per portion?</h2>
-    <p>In the example above, an £18 box weighing 3kg costs 60p per 100g. The £17 box weighs 2.5kg and costs 68p per 100g. At 75g per pie, that’s 45p versus 51p. The difference is £6 in ingredient costs over 100 pies, before waste.</p>
+    <p>In the example above, an £18 box weighing 3kg costs 60p per 100g. The £17 box weighs 2.5kg and costs 68p per 100g. At 75g per pie, that’s 45p versus 51p. The difference is £6 in ingredient costs over 100 pies, before waste. To match the first box, pay at most £18 ÷ 3 × 2.5 = £15 for the second box.</p>
     <p>For a case of six 500g bags, enter 3kg and the total case price. If you trim the mushrooms, enter the weight left after trimming to compare usable costs.</p>
     <h2>How does a pack change affect your menu?</h2>
     <p>See how the same <a href="./restaurant-supplier-price-tracking#pack-change-heading">mushroom price change affects pie and soup</a>. Once you know the cost of the whole plate, <a href="./food-gp-calculator">check the selling price for your target food GP</a>.</p>

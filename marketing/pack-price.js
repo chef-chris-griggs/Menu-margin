@@ -35,6 +35,19 @@
     const grams = serving.validity.valid ? serving.valueAsNumber : null;
     const a = readPack('a', grams);
     const b = readPack('b', grams);
+    const limit = el('pack-limit');
+    if (limit) {
+      limit.hidden = !(a && b);
+      limit.textContent = '';
+      if (a && b) {
+        // A quote one penny above the exact threshold would exceed A's rate.
+        const maxPence = a.pence * b.mg / a.mg;
+        const cut = b.pence - maxPence;
+        limit.textContent = 'Maximum price for Pack B at Pack A’s rate or less: ' +
+          (maxPence > 100000000n ? 'above the £1,000,000 input limit.' : money(maxPence, 1n) + '.') +
+          (cut > 0n ? ' Ask for ' + money(cut, 1n) + ' off Pack B to meet that price.' : '');
+      }
+    }
     if (!grams) {
       result.textContent = 'Enter a portion from 0.001g to 1,000,000g with up to three decimal places.';
     } else if (a === null && b === null) {

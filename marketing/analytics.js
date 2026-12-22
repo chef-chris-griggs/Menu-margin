@@ -270,7 +270,8 @@
           // All free-trial CTAs lead to signup-first presentation; sign-in
           // links keep their original destinations. No identity information
           // or recipe values are added to the URL.
-          const location = a.closest('.event-next') ? 'catering_result' :
+          const location = a.closest('.pack-trial') ? 'pack_result' :
+            a.closest('.event-next') ? 'catering_result' :
             a.closest('.homepage-hero, .hero') ? 'hero' :
             a.closest('.homepage-demo, .demo-cta') ? 'calculator' : 'other';
           // Record trial intent first, before a navigation can interrupt queued
