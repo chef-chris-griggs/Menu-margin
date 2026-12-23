@@ -447,6 +447,46 @@ async function run(browserType,viewport) {
         }
       }
     }
+    // Simulate tab outcomes without loading the app or sending analytics.
+    const handoff = await browser.newPage({viewport});
+    try {
+      await handoff.route('**/*', route => route.request().url().startsWith(origin+'/') ? route.continue() : route.abort());
+      await handoff.addInitScript(() => {
+        localStorage.setItem('mep-analytics-consent-v1', JSON.stringify({value:'accepted', at:Date.now()}));
+        window.open = () => null;
+      });
+      for (const path of ['/', '/free-recipe-costing-calculator']) {
+        await handoff.goto(origin+path);
+        const counts = () => handoff.evaluate(() => {
+          const events = window.dataLayer.filter(e => e[0] === 'event');
+          return ['trial_cta_click','app_link_click'].map(name => events.filter(e => e[1] === name).length).join('/');
+        });
+        const tap = () => handoff.locator('#carryDish').evaluate(a => a.click());
+        const portions = handoff.locator('#portions');
+        const previous = await portions.inputValue();
+        await portions.fill('0');
+        await tap();
+        check(await counts()==='0/0', 'invalid dish must not count as a trial click');
+        await portions.fill(previous);
+        await tap();
+        check(await counts()==='0/0', 'blocked pop-up must not count as a trial click');
+        const fallback = handoff.locator('#dishTransferStatus a');
+        check(await fallback.count()===1, 'blocked tab must offer same-tab signup');
+        await fallback.evaluate(a => {
+          a.addEventListener('click', e => e.preventDefault(), {once:true});
+          a.click();
+        });
+        check(await counts()==='1/1', 'fallback link counts once');
+        await handoff.evaluate(() => { window.open = () => ({closed:false, focus(){}}); });
+        await tap();
+        await tap();
+        check(await counts()==='2/2', 'one tab and a waiting tap add only one click');
+        const outcomes = await handoff.evaluate(() => window.dataLayer.filter(e=>e[1]==='calculator_transfer').map(e=>e[2].outcome));
+        check(await handoff.evaluate(() => window.dataLayer.some(e => e[1]==='trial_cta_click' && e[2].cta_location==='calculator_fallback')), 'fallback has its own location');
+        check(outcomes.join(',')==='invalid,blocked,waiting', 'retain diagnostics separately');
+      }
+    } finally { await handoff.close(); }
+
     // Follow the real street-food CTA and verify the worked figures stay editable.
     const fries = await browser.newPage({viewport});
     await fries.goto(origin+'/food-truck-menu-costing', {waitUntil:'domcontentloaded'});
