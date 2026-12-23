@@ -243,7 +243,7 @@ if (carryDish) {
   function showTrialFallback(message) {
     clearAcknowledgmentTimer();
     if(!appTab){sentBatch='';draft=null;}
-    status.textContent = message + ' Copy your recipe details before continuing. ';
+    status.textContent = message + ' This link opens sign-up without your dish. Use “Copy my recipe details” below first so you can add it manually. ';
     const link = document.createElement('a');
     link.href = carryDish.href;
     link.textContent = 'Start my free trial in this tab';
@@ -288,6 +288,7 @@ if (carryDish) {
         window.mepTransferOutcome?.('timeout');
         showTrialFallback('The app has not confirmed receipt of your dish. Your recipe is still here.');
       }, ACKNOWLEDGMENT_TIMEOUT_MS);
+      window.mepTrialTabOpened?.(event);
     } else {
       // A blocked pop-up cannot complete the cross-tab handoff. Keep every entry intact.
       window.mepTransferOutcome?.('blocked');
