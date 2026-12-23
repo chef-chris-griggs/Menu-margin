@@ -122,6 +122,10 @@
   function event(name, details = {}) {
     if (allowed && loaded) gtag('event', name, {...details, user_data: {}});
   }
+  // The calculator cancels normal navigation. Only the original click which
+  // opened an app tab may count. No recipe or tab data is retained.
+  const openedTrialClicks = new WeakSet();
+  window.mepTrialTabOpened = click => openedTrialClicks.add(click);
   window.mepTransferOutcome = outcome => {
     if (readChoice() === 'accepted' && ['invalid','waiting','blocked','timeout','unavailable','received'].includes(outcome))
       event('calculator_transfer', {outcome});
@@ -259,6 +263,7 @@
     document.addEventListener('click', e => {
       const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
       if (!a) return;
+      if (a.id === 'carryDish' && e.defaultPrevented && !openedTrialClicks.has(e)) return;
       const url = new URL(a.href, location.href);
       const destination = tools.get(url.pathname);
       if (destination && url.origin === location.origin && url.pathname !== location.pathname) {
@@ -270,7 +275,8 @@
           // All free-trial CTAs lead to signup-first presentation; sign-in
           // links keep their original destinations. No identity information
           // or recipe values are added to the URL.
-          const location = a.closest('.pack-trial') ? 'pack_result' :
+          const location = a.closest('#dishTransferStatus') ? 'calculator_fallback' :
+            a.closest('.pack-trial') ? 'pack_result' :
             a.closest('.event-next') ? 'catering_result' :
             a.closest('.homepage-hero, .hero') ? 'hero' :
             a.closest('.homepage-demo, .demo-cta') ? 'calculator' : 'other';
