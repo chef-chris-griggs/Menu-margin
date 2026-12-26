@@ -41,6 +41,18 @@ for(const width of [320,390,1280]){
   }
   await input.fill('2');await input.fill('3');
   assert.equal(await events(),1,slug);
+  if(slug==='ingredient-price-increase'){
+    const link=page.locator('.price-rise-trial a');
+    assert.equal(await link.getAttribute('href'),'https://app.miseenprice.co.uk/?intent=trial');
+    assert.equal(await page.locator('article a[href="/free-recipe-costing-calculator#try-recipe"]').count(),1);
+    const clicks=await link.evaluate(a=>{
+      a.addEventListener('click',e=>e.preventDefault(),{once:true});
+      a.click();
+      return window.dataLayer.filter(e=>e[1]==='trial_cta_click').map(e=>e[2].cta_location);
+    });
+    assert.deepEqual(clicks,['price_rise_result']);
+    assert.equal(await events(),1);
+  }
   if(slug==='recipe-scaling'){
     await page.locator('#reset').click();
     assert.match(await page.locator('#result').innerText(),/7,500 g/);
