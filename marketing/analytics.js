@@ -276,6 +276,7 @@
           // links keep their original destinations. No identity information
           // or recipe values are added to the URL.
           const location = a.closest('#dishTransferStatus') ? 'calculator_fallback' :
+            a.closest('.price-rise-trial') ? 'price_rise_result' :
             a.closest('.pack-trial') ? 'pack_result' :
             a.closest('.event-next') ? 'catering_result' :
             a.closest('.homepage-hero, .hero') ? 'hero' :
